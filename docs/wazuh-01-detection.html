@@ -87,9 +87,9 @@ travaux se répondent.</p>
 <hr />
 <h2 id="installation-du-serveur-en-conteneurs">3. Installation du
 serveur, en conteneurs</h2>
-<h3
-id="pourquoi-des-conteneurs-plutôt-que-lassistant-dinstallation">Pourquoi
-des conteneurs plutôt que l’assistant d’installation</h3>
+<h3 id="pourquoi-des-conteneurs">Pourquoi des conteneurs</h3>
+<p>L’installation est <strong>dockerisée</strong> pour deux raisons : la
+pratique et la performance.</p>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -97,26 +97,41 @@ des conteneurs plutôt que l’assistant d’installation</h3>
 </colgroup>
 <thead>
 <tr>
-<th>Approche</th>
-<th>Ce qu’elle impose</th>
+<th>Raison</th>
+<th>Ce qu’elle apporte</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td>Assistant officiel sur une machine dédiée</td>
-<td>Une machine entière, une installation système, des paquets qui
-touchent l’hôte</td>
+<td><strong>Pratique</strong></td>
+<td>Un seul fichier décrit la pile entière ; le déploiement se rejoue à
+l’identique, sur n’importe quelle machine de destination</td>
 </tr>
 <tr>
-<td><strong>Conteneurs sur une machine existante</strong></td>
-<td><strong>Environnement isolé, suppression sans trace, cohérence avec
-les douze services déjà en place</strong></td>
+<td><strong>Performance</strong></td>
+<td>Chaque composant dispose de sa propre enveloppe mémoire, sans que
+l’un puisse affamer les autres</td>
+</tr>
+<tr>
+<td><strong>Isolation</strong></td>
+<td>Les trois services vivent sur un réseau interne dédié ; seule
+l’interface est publiée</td>
+</tr>
+<tr>
+<td><strong>Réversibilité</strong></td>
+<td>L’ensemble se retire d’une commande, sans laisser de paquets sur le
+système</td>
 </tr>
 </tbody>
 </table>
-<p>La machine d’accueil héberge déjà douze conteneurs : Nextcloud,
-Immich, Vaultwarden, Open WebUI, Portainer, Backrest. Ajouter des
-paquets natifs créerait deux régimes d’exploitation à maintenir.</p>
+<p><strong>L’assistant officiel reste possible.</strong> Il installe les
+trois composants directement sur le système. Il est plus rapide à mettre
+en œuvre, mais il lie la plateforme à la machine et rend la
+désinstallation plus lourde.</p>
+<p><strong>Ce que la conteneurisation ne dispense pas de faire.</strong>
+Les trois composants doivent partager une chaîne de certificats générée
+avant le premier démarrage. C’est l’étape propre à cette pile, quelle
+que soit la méthode d’installation.</p>
 <h3 id="la-chaîne-de-déploiement">La chaîne de déploiement</h3>
 <p>Le déploiement ne se fait <strong>pas</strong> avec un fichier de
 composition écrit à la main. Les trois composants doivent partager une
@@ -154,7 +169,7 @@ de se parler.</p>
 <tr>
 <td>4</td>
 <td>Publication du port du tableau de bord</td>
-<td>443, 8443 et 9443 sont occupés sur cette machine</td>
+<td>Le port usuel est déjà occupé, un port alternatif est retenu</td>
 </tr>
 <tr>
 <td>5</td>
@@ -246,67 +261,42 @@ de connexion.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="les-ports">Les ports</h3>
+<h3 id="le-port-du-tableau-de-bord">Le port du tableau de bord</h3>
+<p>Le port usuel du tableau de bord était déjà occupé sur la machine
+d’accueil. La pile a donc été publiée sur un <strong>port
+alternatif</strong>, choisi libre avant le déploiement.</p>
 <table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
 <thead>
 <tr>
 <th>Port</th>
 <th>Usage</th>
-<th>État sur cette machine</th>
 </tr>
 </thead>
 <tbody>
 <tr>
-<td><strong>443</strong></td>
-<td>Tableau de bord, valeur par défaut</td>
-<td><strong>Occupé</strong> par le client du tailnet</td>
-</tr>
-<tr>
-<td><strong>8443</strong></td>
-<td>Variante usuelle</td>
-<td><strong>Occupé</strong></td>
-</tr>
-<tr>
-<td><strong>9443</strong></td>
-<td>Variante de l’outil d’administration</td>
-<td><strong>Occupé</strong> par l’interface de gestion des
-conteneurs</td>
-</tr>
-<tr>
 <td><strong>8444</strong></td>
-<td><strong>Retenu</strong></td>
-<td>Libre</td>
+<td>Tableau de bord, publié</td>
 </tr>
 <tr>
 <td>1514</td>
-<td>Réception des agents</td>
-<td>Libre</td>
+<td>Réception des journaux des agents</td>
 </tr>
 <tr>
 <td>1515</td>
 <td>Enrôlement des agents</td>
-<td>Libre</td>
 </tr>
 <tr>
 <td>55000</td>
 <td>Interface de programmation</td>
-<td>Libre</td>
 </tr>
 <tr>
 <td>9200</td>
-<td>Moteur d’indexation, interne</td>
-<td>Libre</td>
+<td>Moteur d’indexation, non publié hors de la pile</td>
 </tr>
 </tbody>
 </table>
-<p><strong>Trois ports usuels étaient déjà pris.</strong> Sur une
-machine qui héberge douze services, le plan de ports se vérifie avant de
-déployer, pas après.</p>
+<p><strong>Vérifier les ports avant de déployer</strong> fait partie de
+la préparation, au même titre que la mémoire ou le disque.</p>
 <h3 id="laccès-au-tableau-de-bord">L’accès au tableau de bord</h3>
 <pre><code>https://192.168.1.125:8444</code></pre>
 <p>Certificat auto-signé, l’avertissement du navigateur est normal.
@@ -738,7 +728,8 @@ qu’un journal.</p>
 <tr>
 <td>2</td>
 <td>Port du tableau de bord déplacé</td>
-<td>Trois ports usuels occupés sur la machine d’accueil</td>
+<td>Port usuel occupé, publication sur un port alternatif vérifié
+libre</td>
 </tr>
 <tr>
 <td>3</td>

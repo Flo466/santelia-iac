@@ -37,14 +37,20 @@ Complète la supervision par métriques de la même brique. L'une demande si le 
 
 ## 3. Installation du serveur, en conteneurs
 
-### Pourquoi des conteneurs plutôt que l'assistant d'installation
+### Pourquoi des conteneurs
 
-| Approche | Ce qu'elle impose |
+L'installation est **dockerisée** pour deux raisons : la pratique et la performance.
+
+| Raison | Ce qu'elle apporte |
 | --- | --- |
-| Assistant officiel sur une machine dédiée | Une machine entière, une installation système, des paquets qui touchent l'hôte |
-| **Conteneurs sur une machine existante** | **Environnement isolé, suppression sans trace, cohérence avec les douze services déjà en place** |
+| **Pratique** | Un seul fichier décrit la pile entière ; le déploiement se rejoue à l'identique, sur n'importe quelle machine de destination |
+| **Performance** | Chaque composant dispose de sa propre enveloppe mémoire, sans que l'un puisse affamer les autres |
+| **Isolation** | Les trois services vivent sur un réseau interne dédié ; seule l'interface est publiée |
+| **Réversibilité** | L'ensemble se retire d'une commande, sans laisser de paquets sur le système |
 
-La machine d'accueil héberge déjà douze conteneurs : Nextcloud, Immich, Vaultwarden, Open WebUI, Portainer, Backrest. Ajouter des paquets natifs créerait deux régimes d'exploitation à maintenir.
+**L'assistant officiel reste possible.** Il installe les trois composants directement sur le système. Il est plus rapide à mettre en œuvre, mais il lie la plateforme à la machine et rend la désinstallation plus lourde.
+
+**Ce que la conteneurisation ne dispense pas de faire.** Les trois composants doivent partager une chaîne de certificats générée avant le premier démarrage. C'est l'étape propre à cette pile, quelle que soit la méthode d'installation.
 
 ### La chaîne de déploiement
 
@@ -55,7 +61,7 @@ Le déploiement ne se fait **pas** avec un fichier de composition écrit à la m
 | 1 | Récupération du dépôt officiel, branche 4.14 | Le dépôt fournit la composition et l'outil de certificats |
 | 2 | Placement dans le répertoire des applications | Arborescence cohérente avec les autres piles |
 | 3 | **Génération des certificats** | Étape obligatoire avant tout démarrage |
-| 4 | Publication du port du tableau de bord | 443, 8443 et 9443 sont occupés sur cette machine |
+| 4 | Publication du port du tableau de bord | Le port usuel est déjà occupé, un port alternatif est retenu |
 | 5 | Démarrage de la pile | Trois conteneurs, une base et deux services |
 
 ```
@@ -90,20 +96,19 @@ L'outil produit onze fichiers : une autorité racine, puis une paire pour l'admi
 | Gestionnaire | `wazuh/wazuh-manager` | Reçoit les journaux, applique les règles | ~500 Mio |
 | Tableau de bord | `wazuh/wazuh-dashboard` | Interface d'analyse | ~300 Mio |
 
-### Les ports
+### Le port du tableau de bord
 
-| Port | Usage | État sur cette machine |
-| --- | --- | --- |
-| **443** | Tableau de bord, valeur par défaut | **Occupé** par le client du tailnet |
-| **8443** | Variante usuelle | **Occupé** |
-| **9443** | Variante de l'outil d'administration | **Occupé** par l'interface de gestion des conteneurs |
-| **8444** | **Retenu** | Libre |
-| 1514 | Réception des agents | Libre |
-| 1515 | Enrôlement des agents | Libre |
-| 55000 | Interface de programmation | Libre |
-| 9200 | Moteur d'indexation, interne | Libre |
+Le port usuel du tableau de bord était déjà occupé sur la machine d'accueil. La pile a donc été publiée sur un **port alternatif**, choisi libre avant le déploiement.
 
-**Trois ports usuels étaient déjà pris.** Sur une machine qui héberge douze services, le plan de ports se vérifie avant de déployer, pas après.
+| Port | Usage |
+| --- | --- |
+| **8444** | Tableau de bord, publié |
+| 1514 | Réception des journaux des agents |
+| 1515 | Enrôlement des agents |
+| 55000 | Interface de programmation |
+| 9200 | Moteur d'indexation, non publié hors de la pile |
+
+**Vérifier les ports avant de déployer** fait partie de la préparation, au même titre que la mémoire ou le disque.
 
 ### L'accès au tableau de bord
 
@@ -295,7 +300,7 @@ Dans l'ordre de priorité, et pour une machine qui doit héberger des dossiers p
 | # | Point | Mesure appliquée |
 | --- | --- | --- |
 | 1 | Port d'écoute des agents ouvert sur tout le réseau | L'enrôlement n'est pas authentifié, à filtrer |
-| 2 | Port du tableau de bord déplacé | Trois ports usuels occupés sur la machine d'accueil |
+| 2 | Port du tableau de bord déplacé | Port usuel occupé, publication sur un port alternatif vérifié libre |
 | 3 | Certificats illisibles sans élévation | Permissions restreintes aux comptes internes, comportement attendu |
 | 4 | Aucune alerte de niveau 12 atteinte | Comportement attendu sur des essais manuels |
 | 5 | Système annoncé en Debian 13, réellement en Debian 12 | Écart de référence sans incidence sur le fonctionnement |
