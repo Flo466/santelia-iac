@@ -1,0 +1,717 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f1efe4" />
+    <title>Santélia — Supervision : SIEM et détection
+d'intrusion</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+    <header class="masthead">
+      <div class="wrap">
+        <p class="eyebrow">Sant&eacute;lia &middot; dossier technique</p>
+        <h1>Santélia — Supervision : SIEM et détection d'intrusion</h1>
+        <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 03/12/2026</p>
+      </div>
+    </header>
+    <main class="wrap" id="contenu">
+      <a class="back" href="index.html">&larr; Sommaire</a>
+      <article><blockquote>
+<p>Brique 03 — Wazuh. Déploiement, attaque provoquée et alerte observée.
+03/12/2026</p>
+</blockquote>
+<hr />
+<h2 id="objet">1. Objet</h2>
+<p>Mettre en place une détection d’intrusion sur le parc Santélia :
+transformer un comportement suspect en alerte horodatée, rattachée à une
+technique d’attaque connue.</p>
+<p>Complète la supervision par métriques de la même brique. Zabbix
+répond à « est-ce que le service répond ». Wazuh répond à « est-ce que
+quelqu’un essaie d’entrer ».</p>
+<hr />
+<h2 id="architecture-du-montage">2. Architecture du montage</h2>
+<figure>
+<img src="figures/fig-16-wazuh-architecture.svg" alt="Architecture : le gestionnaire sur srv-debian, l'agent sur pve-a, la source d'attaque sur kali-audit, reliés par le réseau 192.168.1.0/24." />
+<figcaption>
+Le gestionnaire reçoit, le nœud transmet, la station d’audit attaque.
+Trois machines, un seul segment réseau.
+</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Rôle</th>
+<th>Machine</th>
+<th>Adresse</th>
+<th>Nature</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Gestionnaire</td>
+<td><code>srv-debian</code></td>
+<td>192.168.1.125</td>
+<td>Machine physique, hors du cluster</td>
+</tr>
+<tr>
+<td>Agent 001</td>
+<td><code>pve-a</code></td>
+<td>192.168.1.151</td>
+<td>Nœud principal, Debian 12</td>
+</tr>
+<tr>
+<td>Source d’attaque</td>
+<td><code>kali-audit</code></td>
+<td>192.168.1.245</td>
+<td>Station d’audit</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Le gestionnaire est hors de l’infrastructure
+supervisée</strong>, comme pour la supervision par métriques. Un
+détecteur installé sur la machine qu’il surveille ne signale pas la
+panne de cette machine.</p>
+<p><strong>Le nœud supervisé est celui de l’audit.</strong>
+<code>pve-a</code> est déjà la cible du scan de vulnérabilités, et porte
+la limitation de tentatives posée lors de la remédiation. Les deux
+travaux se répondent.</p>
+<hr />
+<h2 id="installation-du-gestionnaire">3. Installation du
+gestionnaire</h2>
+<p>Trois conteneurs sur <code>srv-debian</code>, à côté des douze
+services déjà en place.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Composant</th>
+<th>Rôle</th>
+<th>Mémoire réservée</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Moteur d’indexation</td>
+<td>Stocke et recherche les événements</td>
+<td>Tas Java de <strong>1 Gio</strong></td>
+</tr>
+<tr>
+<td>Gestionnaire</td>
+<td>Reçoit les journaux, applique les règles</td>
+<td>~500 Mio</td>
+</tr>
+<tr>
+<td>Tableau de bord</td>
+<td>Interface d’analyse</td>
+<td>~300 Mio</td>
+</tr>
+</tbody>
+</table>
+<h3 id="choix-techniques">Choix techniques</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Choix</th>
+<th>Raison</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Conteneurs plutôt que paquets</strong></td>
+<td>Cohérence avec les douze services existants, isolation réseau,
+suppression sans trace</td>
+</tr>
+<tr>
+<td><strong>Certificats générés avant le premier démarrage</strong></td>
+<td>Les trois composants refusent de se parler sans une chaîne de
+confiance commune</td>
+</tr>
+<tr>
+<td><strong>Tas Java à 1 Gio</strong></td>
+<td>Valeur de la configuration officielle, suffisante pour un
+laboratoire</td>
+</tr>
+<tr>
+<td><strong>Port 8444 pour le tableau de bord</strong></td>
+<td>443, 8443 et 9443 sont occupés sur cette machine par le client du
+tailnet et par l’outil d’administration des conteneurs</td>
+</tr>
+</tbody>
+</table>
+<h3 id="ce-que-le-déploiement-ne-fait-pas">Ce que le déploiement ne fait
+pas</h3>
+<figure>
+<img src="figures/fig-17-wazuh-deploiement-agent.png" alt="Écran de génération de l'agent : paquet DEB amd64, adresse du serveur 192.168.1.125, nom d'agent pve-a." />
+<figcaption>
+La commande d’installation de l’agent, générée par le tableau de bord.
+</figcaption>
+</figure>
+<p>Il ne produit <strong>aucun mot de passe à noter</strong>. La
+configuration livrée contient des identifiants par défaut, écrits en
+clair dans le fichier de composition :</p>
+<table>
+<thead>
+<tr>
+<th>Compte</th>
+<th>Valeur</th>
+<th>Portée</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>admin</code></td>
+<td><code>SecretPassword</code></td>
+<td>Tableau de bord</td>
+</tr>
+<tr>
+<td><code>admin</code> API</td>
+<td><code>MyS3cr37P450r.*-</code></td>
+<td>Interface de programmation</td>
+</tr>
+<tr>
+<td><code>kibanaserver</code></td>
+<td><code>kibanaserver</code></td>
+<td>Compte interne</td>
+</tr>
+</tbody>
+</table>
+<p><strong>C’est un écart majeur.</strong> Un déploiement par assistant
+génère un mot de passe unique et prévient qu’il ne se réaffiche pas. Un
+déploiement en conteneurs livre des valeurs publiques et documentées.
+Sur la machine qui doit héberger les dossiers patients, ces valeurs
+doivent être changées avant toute mise en service.</p>
+<hr />
+<h2 id="installation-de-lagent">4. Installation de l’agent</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Étape</th>
+<th>Opération</th>
+<th>Point déterminant</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Génération de la commande dans le tableau de bord</td>
+<td>Paquet DEB, adresse du gestionnaire, nom d’agent</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Prérequis sur le nœud</td>
+<td><code>lsb-release</code>, absent par défaut sur Debian</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Neutralisation de <code>sudo</code></td>
+<td>Le compte root de Proxmox n’a pas <code>sudo</code> installé</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Installation du paquet</td>
+<td>Les deux variables d’adresse et de nom sont portées par la
+commande</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Démarrage et activation</td>
+<td>Sans activation, l’agent ne revient pas après redémarrage</td>
+</tr>
+</tbody>
+</table>
+<h3 id="le-résultat">Le résultat</h3>
+<figure>
+<img src="figures/fig-22-wazuh-agent.png" alt="Fiche de l'agent 001 : pve-a, actif, 192.168.1.151, Wazuh 4.14.0, Debian 12, enregistré le 3 décembre à 09:59." />
+<figcaption>
+Agent actif, contact continu, inventaire système remonté.
+</figcaption>
+</figure>
+<table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Valeur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Identifiant</td>
+<td>001</td>
+</tr>
+<tr>
+<td>Nom</td>
+<td><code>pve-a</code></td>
+</tr>
+<tr>
+<td>Adresse</td>
+<td>192.168.1.151</td>
+</tr>
+<tr>
+<td>Version d’agent</td>
+<td>4.14.0</td>
+</tr>
+<tr>
+<td>Système</td>
+<td>Debian GNU/Linux 12</td>
+</tr>
+<tr>
+<td>Enregistrement</td>
+<td>3 décembre 2026 à 09:59:17</td>
+</tr>
+<tr>
+<td>Dernier contact</td>
+<td>3 décembre 2026 à 10:09:57</td>
+</tr>
+</tbody>
+</table>
+<p><strong>L’inventaire remonte seul</strong> : deux cœurs, 5,8 Gio,
+processeur détecté, nom d’hôte. C’est une conséquence directe de
+l’agent, pas une saisie.</p>
+<hr />
+<h2 id="lattaque-provoquée">5. L’attaque provoquée</h2>
+<p>Depuis la station d’audit, connexions répétées sur le compte
+<code>root</code> du nœud avec des mots de passe erronés.</p>
+<figure>
+<img src="figures/fig-21-kali-tentatives.png" alt="Terminal Kali : trois refus de mot de passe puis coupure par too many authentication failures." />
+<figcaption>
+Trois refus, puis coupure immédiate de la session.
+</figcaption>
+</figure>
+<p><strong>La coupure vient d’une mesure déjà en place.</strong> La
+limitation du nombre de tentatives par session a été posée lors de
+l’audit de sécurité. Elle produit ici son second effet : au-delà du
+ralentissement, elle <strong>génère un signal</strong> que le détecteur
+relève et classe.</p>
+<hr />
+<h2 id="les-alertes-observées">6. Les alertes observées</h2>
+<h3 id="avant-lattaque">Avant l’attaque</h3>
+<figure>
+<img src="figures/fig-18-wazuh-avant.png" alt="Tableau de bord avant l'attaque : 209 alertes au total, aucune défaillance d'authentification." />
+<figcaption>
+Référence : 209 alertes, toutes de conformité, et zéro échec
+d’authentification.
+</figcaption>
+</figure>
+<table>
+<thead>
+<tr>
+<th>Compteur</th>
+<th>Valeur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Total</td>
+<td><strong>209</strong></td>
+</tr>
+<tr>
+<td>Niveau 12 et plus</td>
+<td>0</td>
+</tr>
+<tr>
+<td><strong>Échec d’authentification</strong></td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td>Authentification réussie</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Les 209 alertes ne sont pas suspectes.</strong> Elles
+proviennent du contrôle de conformité au référentiel de durcissement
+Debian, exécuté à la mise en service : chaque écart à une règle produit
+une alerte. Le dire évite une lecture alarmiste du chiffre.</p>
+<h3 id="après-lattaque">Après l’attaque</h3>
+<figure>
+<img src="figures/fig-19-wazuh-apres.png" alt="Tableau de bord après l'attaque : 230 alertes, 21 échecs d'authentification, groupes sshd, authentication_failed et access_control apparus." />
+<figcaption>
+Cinq groupes de règles supplémentaires, dont trois liés à
+l’authentification.
+</figcaption>
+</figure>
+<table>
+<thead>
+<tr>
+<th>Compteur</th>
+<th>Avant</th>
+<th>Après</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Total</td>
+<td>209</td>
+<td><strong>230</strong></td>
+</tr>
+<tr>
+<td>Niveau 12 et plus</td>
+<td>0</td>
+<td><strong>0</strong></td>
+</tr>
+<tr>
+<td><strong>Échec d’authentification</strong></td>
+<td>0</td>
+<td><strong>21</strong></td>
+</tr>
+<tr>
+<td>Authentification réussie</td>
+<td>0</td>
+<td>0</td>
+</tr>
+</tbody>
+</table>
+<p>L’évolution des groupes de règles est plus parlante que le total :
+<code>sshd</code>, <code>authentication_failed</code>,
+<code>syslog</code>, <code>access_control</code> et <code>pam</code>
+apparaissent, alors qu’ils étaient absents.</p>
+<h3 id="le-détail-des-règles">Le détail des règles</h3>
+<figure>
+<img src="figures/fig-20-wazuh-evenements.png" alt="Onglet Événements : 230 résultats, avec horodatage, nom d'agent, description de règle et niveau." />
+<figcaption>
+Chaque alerte porte son horodatage, son agent, sa règle et son niveau.
+</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Règle</th>
+<th>Description</th>
+<th>Niveau</th>
+<th>Identifiant</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5760</td>
+<td><code>sshd: authentication failed</code></td>
+<td>5</td>
+<td>5760</td>
+</tr>
+<tr>
+<td>5503</td>
+<td><code>PAM: User login failed</code></td>
+<td>5</td>
+<td>5503</td>
+</tr>
+<tr>
+<td><strong>5758</strong></td>
+<td><strong><code>Maximum authentication attempts exceeded</code></strong></td>
+<td><strong>8</strong></td>
+<td><strong>5758</strong></td>
+</tr>
+<tr>
+<td>2501</td>
+<td><code>syslog: User authentication failure</code></td>
+<td>5</td>
+<td>2501</td>
+</tr>
+<tr>
+<td><strong>2502</strong></td>
+<td><strong><code>syslog: User missed the password more than one time</code></strong></td>
+<td><strong>10</strong></td>
+<td><strong>2502</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Le niveau le plus élevé observé est 10</strong>, porté par la
+règle de regroupement. Le niveau 8 correspond exactement à la limitation
+de tentatives : la mesure de durcissement produit une alerte distincte,
+plus grave qu’un simple échec.</p>
+<p><strong>Aucune alerte de niveau 12 ou plus.</strong> C’est attendu :
+ce niveau demande une fréquence et un regroupement que quelques séries
+manuelles n’atteignent pas.</p>
+<hr />
+<h2 id="analyse">7. Analyse</h2>
+<h3 id="lécart-entre-les-tentatives-et-les-alertes">7.1 L’écart entre
+les tentatives et les alertes</h3>
+<p>Une douzaine de mots de passe tapés, <strong>21 échecs
+comptés</strong>.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Cause</th>
+<th>Mécanisme</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Essais de clés</td>
+<td>Le client tente l’authentification par clé avant le mot de passe ;
+chaque clé refusée est un échec</td>
+</tr>
+<tr>
+<td>Événement de coupure</td>
+<td>La fermeture de session pour dépassement produit sa propre
+alerte</td>
+</tr>
+<tr>
+<td>Délai de collecte</td>
+<td>L’agent transmet par lots ; un compteur peut évoluer après le
+relevé</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ce n’est pas un défaut de mesure.</strong> Un événement de
+sécurité produit plusieurs traces selon les couches qui l’observent : le
+service, la bibliothèque d’authentification, puis le système. Le
+détecteur les agrège au lieu d’en choisir une.</p>
+<h3 id="techniques-dattaque-rattachées">7.2 Techniques d’attaque
+rattachées</h3>
+<p>Le référentiel public des techniques d’attaquants classe ces essais
+en deux entrées voisines :</p>
+<p><strong>Force brute</strong> : essai systématique de nombreuses
+combinaisons d’identifiants jusqu’à en trouver une valide, sans
+connaissance préalable du compte.</p>
+<p><strong>Devinette de mot de passe</strong> : variante ciblée, sur un
+compte déjà connu de l’attaquant. C’est le cas ici, le compte
+<code>root</code> étant recherché.</p>
+<p>La distinction n’est pas cosmétique : la première vise un service, la
+seconde vise une personne ou un rôle.</p>
+<h3 id="réaction-proposée-pour-santélia">7.3 Réaction proposée pour
+Santélia</h3>
+<p>Dans l’ordre de priorité, et pour une machine qui doit héberger des
+dossiers patients :</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Priorité</th>
+<th>Mesure</th>
+<th>Effet réel</th>
+<th>État</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>1</strong></td>
+<td><strong>Authentification par clé seulement</strong></td>
+<td>Supprime l’authentification par mot de passe, donc la surface
+visée</td>
+<td>Partiel sur le cluster, à généraliser</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td><strong>Limiter les tentatives</strong></td>
+<td>Ralentit et <strong>produit une alerte de niveau 8</strong></td>
+<td>En place depuis l’audit</td>
+</tr>
+<tr>
+<td><strong>2</strong></td>
+<td><strong>Alerter un humain</strong></td>
+<td>Transforme la détection en action</td>
+<td>À organiser</td>
+</tr>
+<tr>
+<td><strong>3</strong></td>
+<td>Filtrer l’accès au port</td>
+<td>Réduit l’exposition à un segment</td>
+<td>À planifier</td>
+</tr>
+<tr>
+<td><strong>4</strong></td>
+<td>Bloquer l’adresse source</td>
+<td>L’attaquant change d’adresse</td>
+<td>Urgence seulement</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Pourquoi bloquer l’adresse arrive en dernier.</strong> Une
+adresse se change en quelques secondes. Le filtrage par segment coûte
+plus cher à contourner, mais reste un correctif de périmètre. La seule
+mesure qui supprime la surface d’attaque visée est la suppression du mot
+de passe comme moyen d’authentification.</p>
+<p><strong>Ce que la détection ne fait pas.</strong> Elle prévient, elle
+ne bloque pas. Sans personne pour lire l’alerte, la détection ne produit
+qu’un journal.</p>
+<hr />
+<h2 id="points-de-vigilance">8. Points de vigilance</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>#</th>
+<th>Point</th>
+<th>Mesure appliquée</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Mots de passe par défaut en clair dans le fichier de composition
+versionné</td>
+<td>Écart à corriger avant mise en service</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Port d’écoute des agents ouvert sur tout le réseau</td>
+<td>L’enrôlement n’est pas authentifié, à filtrer</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Port du tableau de bord déplacé</td>
+<td>Trois ports usuels occupés sur la machine d’accueil</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Aucune alerte de niveau 12 atteinte</td>
+<td>Comportement attendu sur des essais manuels</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Système annoncé en Debian 13, réellement en Debian 12</td>
+<td>Écart de référence sans incidence sur le fonctionnement</td>
+</tr>
+</tbody>
+</table>
+<p><strong>N° 1</strong> est le plus sérieux. Le fichier de composition
+part sur un dépôt public. Les identifiants qu’il contient sont donc
+publics, et le tableau de bord expose l’inventaire complet du parc.</p>
+<p><strong>N° 2</strong> mérite d’être compris : un agent peut s’enrôler
+depuis n’importe quelle machine du réseau, sans contrôle préalable. Un
+attaquant pourrait injecter de faux journaux pour masquer son
+activité.</p>
+<hr />
+<h2 id="ce-que-cette-brique-apporte-au-dossier">9. Ce que cette brique
+apporte au dossier</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Apport</th>
+<th>Détail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Une détection qui voit l’actif</td>
+<td>L’audit relevait une exposition statique ; la détection relève une
+tentative, avec l’heure, la source et la technique</td>
+</tr>
+<tr>
+<td>Une mesure de conformité</td>
+<td>Le contrôle de durcissement relève 111 règles non satisfaites sur
+207</td>
+</tr>
+<tr>
+<td>Des failles logicielles réelles</td>
+<td>Le scan de vulnérabilités trouve 3 failles critiques et 20 élevées
+sur les paquets du nœud</td>
+</tr>
+<tr>
+<td>Une justification de l’automatisation</td>
+<td>Un durcissement appliqué à la main ne tient pas au prochain
+déploiement</td>
+</tr>
+</tbody>
+</table>
+<p><strong>La conformité mesurée.</strong> Le rapport de durcissement
+donne 74 règles satisfaites, 111 non satisfaites, et un score de 40 %.
+Autrement dit, la machine n’applique pas la moitié des recommandations
+du référentiel. Ce n’est pas une faute, c’est une mesure : elle fixe un
+point de départ pour la brique d’automatisation.</p>
+<hr />
+<h2 id="annexe-a-relevés-bruts">Annexe A — Relevés bruts</h2>
+<h3 id="a.1-contexte-du-déploiement">A.1 Contexte du déploiement</h3>
+<pre><code>Serveur      : wazuh/wazuh-manager 4.14.0
+Indexeur     : wazuh/wazuh-indexer 4.14.0
+Interface    : wazuh/wazuh-dashboard 4.14.0
+Tas Java     : -Xms1g -Xmx1g
+Hôte         : srv-debian, 192.168.1.125
+Port interface : 8444 (443, 8443 et 9443 occupés)
+Ports agents   : 1514, 1515, 514
+Port API       : 55000</code></pre>
+<h3 id="a.2-agent-enregistré">A.2 Agent enregistré</h3>
+<pre><code>ID 001 · pve-a · 192.168.1.151 · Wazuh v4.14.0
+Debian GNU/Linux 12 · cluster node : node01
+Enregistrement  : Dec 3, 2026 @ 09:59:17
+Dernier contact : Dec 3, 2026 @ 10:09:57
+Inventaire      : 2 cœurs · 5.8GB · Intel Core i5-8500 @ 3.00GHz</code></pre>
+<h3 id="a.3-avant-lattaque">A.3 Avant l’attaque</h3>
+<pre><code>Total                    209
+Level 12 or above alerts   0
+Authentication failure     0
+Authentication success     0
+Groupes de règles : sca, osssec</code></pre>
+<h3 id="a.4-après-lattaque">A.4 Après l’attaque</h3>
+<pre><code>Total                    230
+Level 12 or above alerts   0
+Authentication failure    21
+Authentication success     0
+Groupes de règles : sca, authentication_failed, syslog,
+                    sshd, access_control, pam, ossec</code></pre>
+<h3 id="a.5-règles-déclenchées">A.5 Règles déclenchées</h3>
+<pre><code>Dec 3, 2026 @ 10:19:04.349  pve-a  syslog: User missed the password more than one time   level 10  rule 2502
+Dec 3, 2026 @ 10:19:04.348  pve-a  syslog: User authentication failure                   level  5  rule 2501
+Dec 3, 2026 @ 10:19:04.347  pve-a  Maximum authentication attempts exceeded             level  8  rule 5758
+Dec 3, 2026 @ 10:19:02.347  pve-a  sshd: authentication failed.                         level  5  rule 5760
+Dec 3, 2026 @ 10:18:58.347  pve-a  sshd: authentication failed.                         level  5  rule 5760
+Dec 3, 2026 @ 10:18:56.391  pve-a  sshd: authentication failed.                         level  5  rule 5760
+Dec 3, 2026 @ 10:18:56.347  pve-a  PAM: User login failed.                              level  5  rule 5503</code></pre>
+<h3 id="a.6-contrôle-de-conformité-et-de-vulnérabilités">A.6 Contrôle de
+conformité et de vulnérabilités</h3>
+<pre><code>Référentiel : Center for Internet Security Debian Linux 12 Benchmark v1.1.0
+Réussies    : 74
+Échouées    : 111
+Sans objet  : 22
+Score       : 40 %
+
+Vulnérabilités détectées : 3 critiques · 20 élevées · 44 moyennes · 8 faibles
+Paquets les plus exposés : libxml2 (14) · gnutls-bin (4) · libgnutls-dane0 (4)
+                           libgnutls30 (4) · libgnutlsxx30 (4)</code></pre>
+<hr />
+<p><em>Documentation technique — brique 03, détection
+d’intrusion.</em></p></article>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p>Sant&eacute;lia &middot; documentation technique &middot; 03/12/2026</p>
+      </div>
+    </footer>
+  </body>
+</html>
