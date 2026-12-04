@@ -15,14 +15,14 @@ d'intrusion</title>
       <div class="wrap">
         <p class="eyebrow">Sant&eacute;lia &middot; dossier technique</p>
         <h1>Santélia — Supervision : SIEM et détection d'intrusion</h1>
-        <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 03/12/2026</p>
+        <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 04/12/2026</p>
       </div>
     </header>
     <main class="wrap" id="contenu">
       <a class="back" href="index.html">&larr; Sommaire</a>
       <article><blockquote>
 <p>Brique 03 — Wazuh en conteneurs. Déploiement, attaque provoquée et
-alerte observée. 03/12/2026</p>
+alerte observée. 04/12/2026</p>
 </blockquote>
 <hr />
 <h2 id="objet">1. Objet</h2>
@@ -35,7 +35,7 @@ d’entrer.</p>
 <hr />
 <h2 id="architecture-du-montage">2. Architecture du montage</h2>
 <figure>
-<img src="figures/fig-16-wazuh-architecture.svg" alt="Architecture : le gestionnaire sur srv-debian, l'agent sur pve-a, la source d'attaque sur kali-audit, reliés par le réseau 192.168.1.0/24." />
+<img src="figures/fig-16-wazuh-architecture.svg" alt="Architecture du montage Wazuh">
 <figcaption>
 Le gestionnaire reçoit, le nœud transmet, la station d’audit attaque.
 Trois machines, un seul segment réseau.
@@ -114,8 +114,9 @@ l’un puisse affamer les autres</td>
 </tr>
 <tr>
 <td><strong>Isolation</strong></td>
-<td>Les trois services vivent sur un réseau interne dédié ; seule
-l’interface est publiée</td>
+<td>Les trois services communiquent par un réseau interne dédié ; les
+ports publiés sont limités à ceux qui doivent l’être, et chacun est
+justifié</td>
 </tr>
 <tr>
 <td><strong>Réversibilité</strong></td>
@@ -173,6 +174,11 @@ de se parler.</p>
 </tr>
 <tr>
 <td>5</td>
+<td><strong>Restriction du moteur d’indexation</strong></td>
+<td>Le port publié par défaut est ramené à l’adresse de bouclage</td>
+</tr>
+<tr>
+<td>6</td>
 <td>Démarrage de la pile</td>
 <td>Trois conteneurs, une base et deux services</td>
 </tr>
@@ -185,8 +191,17 @@ docker compose -f generate-indexer-certs.yml run --rm generator
 
 sed -i &#39;s|      - 443:5601|      - 8444:5601|&#39; docker-compose.yml
 
+sed -i -E &#39;s|^(\s*- )&quot;?9200:9200&quot;?$|\1127.0.0.1:9200:9200|&#39; docker-compose.yml
+grep -n 9200 docker-compose.yml
+
 docker compose up -d
 docker compose ps</code></pre>
+<p><strong>La seconde substitution n’est pas cosmétique.</strong> Le
+moteur d’indexation est publié sur toutes les interfaces par la
+composition officielle. Il est ramené à la boucle locale avant le
+premier démarrage, pour que la restriction soit un choix de déploiement
+et non une correction après coup. Le conteneur est recréé au redémarrage
+suivant ; la donnée reste dans son volume.</p>
 <h3 id="la-génération-des-certificats">La génération des
 certificats</h3>
 <p>L’outil produit onze fichiers : une autorité racine, puis une paire
@@ -261,40 +276,63 @@ de connexion.</p>
 </tr>
 </tbody>
 </table>
-<h3 id="le-port-du-tableau-de-bord">Le port du tableau de bord</h3>
+<h3 id="les-ports-publiés">Les ports publiés</h3>
 <p>Le port usuel du tableau de bord était déjà occupé sur la machine
 d’accueil. La pile a donc été publiée sur un <strong>port
 alternatif</strong>, choisi libre avant le déploiement.</p>
 <table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
 <thead>
 <tr>
 <th>Port</th>
 <th>Usage</th>
+<th>Publication</th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td><strong>8444</strong></td>
-<td>Tableau de bord, publié</td>
+<td>Tableau de bord</td>
+<td>Toutes interfaces, accès authentifié</td>
 </tr>
 <tr>
 <td>1514</td>
 <td>Réception des journaux des agents</td>
+<td>Toutes interfaces, nécessaire</td>
 </tr>
 <tr>
 <td>1515</td>
 <td>Enrôlement des agents</td>
+<td>Toutes interfaces, à filtrer</td>
+</tr>
+<tr>
+<td>514</td>
+<td>Réception syslog</td>
+<td>Toutes interfaces, nécessaire</td>
 </tr>
 <tr>
 <td>55000</td>
 <td>Interface de programmation</td>
+<td>Toutes interfaces, accès par jeton</td>
 </tr>
 <tr>
-<td>9200</td>
-<td>Moteur d’indexation, non publié hors de la pile</td>
+<td><strong>9200</strong></td>
+<td><strong>Moteur d’indexation</strong></td>
+<td><strong>Boucle locale uniquement</strong></td>
 </tr>
 </tbody>
 </table>
+<p><strong>Un port publié par défaut n’est pas un port
+nécessaire.</strong> La composition officielle publie le moteur
+d’indexation sur toutes les interfaces. Ce moteur est une base de
+recherche sans authentification par défaut côté port : joignable depuis
+le réseau, il expose l’index complet des journaux, donc l’inventaire du
+parc et les traces d’activité. La restriction se lit sur
+<code>docker ps</code>, jamais dans la documentation du fournisseur.</p>
 <p><strong>Vérifier les ports avant de déployer</strong> fait partie de
 la préparation, au même titre que la mémoire ou le disque.</p>
 <h3 id="laccès-au-tableau-de-bord">L’accès au tableau de bord</h3>
@@ -346,19 +384,23 @@ commande</td>
 </tbody>
 </table>
 <figure>
-<img src="figures/fig-17-wazuh-deploiement-agent.png" alt="Écran de génération de l'agent : paquet DEB amd64, adresse du serveur 192.168.1.125, nom d'agent pve-a." />
+<img src="figures/fig-17-wazuh-deploiement-agent.png" alt="Commande d'installation de l'agent générée par le tableau de bord">
 <figcaption>
 La commande d’installation de l’agent, générée par le tableau de bord.
 </figcaption>
 </figure>
 <h3 id="le-résultat">Le résultat</h3>
 <figure>
-<img src="figures/fig-22-wazuh-agent.png" alt="Fiche de l'agent 001 : pve-a, actif, 192.168.1.151, Wazuh 4.14.0, Debian 12, enregistré le 3 décembre à 09:59." />
+<img src="figures/fig-22-wazuh-agent.png" alt="Agent 001 actif dans le tableau de bord">
 <figcaption>
 Agent actif, contact continu, inventaire système remonté.
 </figcaption>
 </figure>
 <table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
 <thead>
 <tr>
 <th>Élément</th>
@@ -375,8 +417,13 @@ Agent actif, contact continu, inventaire système remonté.
 <td><code>pve-a</code></td>
 </tr>
 <tr>
-<td>Adresse</td>
+<td>Adresse de la machine</td>
 <td>192.168.1.151</td>
+</tr>
+<tr>
+<td><strong>Adresse enregistrée côté gestionnaire</strong></td>
+<td><strong><code>any</code> — aucune restriction
+d’origine</strong></td>
 </tr>
 <tr>
 <td>Version d’agent</td>
@@ -399,12 +446,33 @@ Agent actif, contact continu, inventaire système remonté.
 <p><strong>L’inventaire remonte seul</strong> : deux cœurs, 5,8 Gio,
 processeur détecté, nom d’hôte. C’est une conséquence directe de
 l’agent, pas une saisie.</p>
+<p><strong>L’adresse enregistrée est <code>any</code>, et ce n’est pas
+un détail.</strong> Le gestionnaire accepte l’agent depuis n’importe
+quelle adresse du réseau, sans contrôle préalable d’origine. C’est la
+preuve directe du point de vigilance n° 1 : l’enrôlement est ouvert. La
+valeur affichée se contrôle avec <code>agent_control -l</code> sur le
+gestionnaire, pas dans l’interface.</p>
+<h3 id="reprise-après-arrêt-de-la-pile">Reprise après arrêt de la
+pile</h3>
+<p>La pile a été arrêtée, puis redémarrée sans aucune réinstallation.
+Les trois conteneurs remontent et l’agent repasse
+<strong>Active</strong> de lui-même : le gestionnaire retrouve son agent
+enregistré, l’agent retrouve son gestionnaire. Aucun réenrôlement,
+aucune perte d’inventaire.</p>
+<p>Les premières secondes affichent un message d’attente sur la base
+interne des agents, le temps que le gestionnaire initialise son fichier.
+Ce message disparaît seul.</p>
+<p><strong>Ce que cette manipulation démontre.</strong> Une plateforme
+de détection qui ne survit pas à son propre redémarrage ne détecte pas
+les incidents qui suivent un redémarrage. La séquence arrêt puis reprise
+est donc un test d’exploitation à part entière, pas une manipulation de
+confort. Elle se planifie avant une mise à jour, jamais pendant.</p>
 <hr />
 <h2 id="lattaque-provoquée">5. L’attaque provoquée</h2>
 <p>Depuis la station d’audit, connexions répétées sur le compte
 <code>root</code> du nœud avec des mots de passe erronés.</p>
 <figure>
-<img src="figures/fig-21-kali-tentatives.png" alt="Terminal Kali : trois refus de mot de passe puis coupure par too many authentication failures." />
+<img src="figures/fig-21-kali-tentatives.png" alt="Tentatives d'authentification depuis la station d'audit">
 <figcaption>
 Trois refus, puis coupure immédiate de la session.
 </figcaption>
@@ -418,7 +486,7 @@ relève et classe.</p>
 <h2 id="les-alertes-observées">6. Les alertes observées</h2>
 <h3 id="avant-lattaque">Avant l’attaque</h3>
 <figure>
-<img src="figures/fig-18-wazuh-avant.png" alt="Tableau de bord avant l'attaque : 209 alertes au total, aucune défaillance d'authentification." />
+<img src="figures/fig-18-wazuh-avant.png" alt="Compteurs avant l'attaque">
 <figcaption>
 Référence : 209 alertes, toutes de conformité, et zéro échec
 d’authentification.
@@ -456,7 +524,7 @@ Debian, exécuté à la mise en service : chaque écart à une règle produit
 une alerte. Le dire évite une lecture alarmiste du chiffre.</p>
 <h3 id="après-lattaque">Après l’attaque</h3>
 <figure>
-<img src="figures/fig-19-wazuh-apres.png" alt="Tableau de bord après l'attaque : 230 alertes, 21 échecs d'authentification, groupes sshd, authentication_failed et access_control apparus." />
+<img src="figures/fig-19-wazuh-apres.png" alt="Compteurs après l'attaque">
 <figcaption>
 Cinq groupes de règles supplémentaires, dont trois liés à
 l’authentification.
@@ -500,7 +568,7 @@ apparaissent, alors qu’ils étaient absents.</p>
 <h3 id="les-techniques-dattaque-reconnues">Les techniques d’attaque
 reconnues</h3>
 <figure>
-<img src="figures/fig-23-wazuh-mitre.png" alt="Fiche de l'agent après l'attaque : MITRE ATT&CK affiche Top Tactics, Credential Access à 18 et Lateral Movement à 9." />
+<img src="figures/fig-23-wazuh-mitre.png" alt="Tactiques MITRE ATT&amp;CK rattachées">
 <figcaption>
 Le référentiel rattache les essais à deux tactiques : accès aux
 identifiants et déplacement latéral.
@@ -539,7 +607,7 @@ ce qui distingue une alerte de sécurité d’un simple compteur
 d’erreurs.</p>
 <h3 id="le-détail-des-règles">Le détail des règles</h3>
 <figure>
-<img src="figures/fig-20-wazuh-evenements.png" alt="Onglet Événements : 230 résultats, avec horodatage, nom d'agent, description de règle et niveau." />
+<img src="figures/fig-20-wazuh-evenements.png" alt="Événements horodatés avec règle et niveau">
 <figcaption>
 Chaque alerte porte son horodatage, son agent, sa règle et son niveau.
 </figcaption>
@@ -722,28 +790,36 @@ qu’un journal.</p>
 <tbody>
 <tr>
 <td>1</td>
-<td>Port d’écoute des agents ouvert sur tout le réseau</td>
+<td>Port d’écoute des agents ouvert sur tout le réseau, agent accepté
+depuis <code>any</code></td>
 <td>L’enrôlement n’est pas authentifié, à filtrer</td>
 </tr>
 <tr>
-<td>2</td>
+<td><strong>2</strong></td>
+<td><strong>Moteur d’indexation publié sur toutes les interfaces par la
+composition officielle</strong></td>
+<td><strong>Publication ramenée à la boucle locale avant le premier
+démarrage</strong></td>
+</tr>
+<tr>
+<td>3</td>
 <td>Port du tableau de bord déplacé</td>
 <td>Port usuel occupé, publication sur un port alternatif vérifié
 libre</td>
 </tr>
 <tr>
-<td>3</td>
+<td>4</td>
 <td>Certificats illisibles sans élévation</td>
 <td>Permissions restreintes aux comptes internes, comportement
 attendu</td>
 </tr>
 <tr>
-<td>4</td>
+<td>5</td>
 <td>Aucune alerte de niveau 12 atteinte</td>
 <td>Comportement attendu sur des essais manuels</td>
 </tr>
 <tr>
-<td>5</td>
+<td>6</td>
 <td>Système annoncé en Debian 13, réellement en Debian 12</td>
 <td>Écart de référence sans incidence sur le fonctionnement</td>
 </tr>
@@ -751,9 +827,15 @@ attendu</td>
 </table>
 <p><strong>N° 1</strong> mérite d’être compris : un agent peut s’enrôler
 depuis n’importe quelle machine du réseau, sans contrôle préalable. Un
-attaquant pourrait injecter de faux journaux pour masquer son
-activité.</p>
-<p><strong>N° 3</strong> explique un comportement qui surprend au
+attaquant pourrait injecter de faux journaux pour masquer son activité.
+Le relevé <code>agent_control -l</code>, qui affiche <code>any</code>
+comme adresse, en est la démonstration directe.</p>
+<p><strong>N° 2</strong> n’est pas une maladresse de configuration :
+c’est le comportement par défaut de la composition officielle. Un port
+publié par défaut devient une exposition dès que la pile quitte le poste
+de test. Le contrôle se fait sur <code>docker ps</code>, pas dans la
+documentation du fournisseur.</p>
+<p><strong>N° 4</strong> explique un comportement qui surprend au
 premier déploiement. Le dossier des certificats devient inaccessible à
 l’utilisateur courant. C’est le signe que la protection fonctionne, pas
 d’une erreur.</p>
@@ -811,9 +893,11 @@ Hôte         : srv-debian, 192.168.1.125
 Port interface : 8444 (443, 8443 et 9443 occupés)
 Ports agents   : 1514, 1515, 514
 Port API       : 55000
+Port indexeur  : 9200, boucle locale uniquement
 Certificats    : 11 fichiers générés avant le premier démarrage</code></pre>
 <h3 id="a.2-agent-enregistré">A.2 Agent enregistré</h3>
 <pre><code>ID 001 · pve-a · 192.168.1.151 · Wazuh v4.14.0
+IP enregistrée côté gestionnaire : any (aucune restriction d&#39;origine)
 Debian GNU/Linux 12 · cluster node : node01
 Enregistrement  : Dec 3, 2026 @ 09:59:17
 Dernier contact : Dec 3, 2026 @ 10:40:17
@@ -854,13 +938,30 @@ Score       : 40 %
 Vulnérabilités détectées : 3 critiques · 20 élevées · 44 moyennes · 8 faibles
 Paquets les plus exposés : libxml2 (14) · gnutls-bin (4) · libgnutls-dane0 (4)
                            libgnutls30 (4) · libgnutlsxx30 (4)</code></pre>
+<h3 id="a.8-reprise-après-arrêt-de-la-pile">A.8 Reprise après arrêt de
+la pile</h3>
+<p>Arrêt puis démarrage des trois conteneurs, sans réinstallation :</p>
+<pre><code>Container single-node-wazuh.indexer-1  Started
+Container single-node-wazuh.manager-1  Started
+Container single-node-wazuh.dashboard-1 Started</code></pre>
+<p>Contrôle des agents sur le gestionnaire :</p>
+<pre><code>2026/12/04 14:28:06 agent_control: INFO: Cannot find &#39;queue/db/wdb&#39;.
+                    Waiting 1 seconds to reconnect.
+
+Wazuh agent_control. List of available agents:
+  ID: 000, Name: wazuh.manager (server), IP: 127.0.0.1, Active/Local
+  ID: 001, Name: pve-a, IP: any, Active</code></pre>
+<p><strong>Lecture :</strong> l’agent 001 repasse <code>Active</code>
+sans réenrôlement, et son adresse enregistrée reste <code>any</code>. Le
+message d’attente porte sur la base interne des agents, initialisée au
+démarrage du gestionnaire : il disparaît seul en quelques secondes.</p>
 <hr />
 <p><em>Documentation technique — brique 03, détection
 d’intrusion.</em></p></article>
     </main>
     <footer>
       <div class="wrap">
-        <p>Sant&eacute;lia &middot; documentation technique &middot; 03/12/2026</p>
+        <p>Sant&eacute;lia &middot; documentation technique &middot; 04/12/2026</p>
       </div>
     </footer>
   </body>
