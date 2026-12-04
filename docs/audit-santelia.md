@@ -337,7 +337,6 @@ systemctl reload ssh
 | Relevé | Valeur |
 | --- | --- |
 | Algorithmes MAC annoncés | **6**, contre 10 avant |
-
 | `umac-64` et `hmac-sha1` | **disparus** |
 | Nouvelle connexion SSH | fonctionnelle |
 | Cluster | toujours quorate |
