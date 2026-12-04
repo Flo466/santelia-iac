@@ -1,139 +1,176 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
-<head>
-<meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Supervision — Santélia</title>
-<link rel="stylesheet" href="style.css" />
-</head>
-<body>
-<a class="skip" href="#contenu">Aller au contenu</a>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Supervision — Santélia</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
 
-<header class="masthead">
-  <div class="wrap">
-    <p class="eyebrow">Santélia &middot; brique 3 sur 4 &middot; supervision</p>
-    <h1>Supervision centralisée du parc</h1>
-    <p class="lede">
-      Deux mécanismes, deux questions différentes. L'un demande si le service
-      répond encore, l'autre si quelqu'un essaie d'entrer. Les deux tournent
-      hors de l'infrastructure surveillée.
-    </p>
-    <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 3 décembre 2026</p>
-  </div>
-</header>
+    <header class="masthead">
+      <div class="wrap">
+        <p class="eyebrow">
+          Santélia &middot; brique 3 sur 4 &middot; supervision
+        </p>
+        <h1>Supervision centralisée du parc</h1>
+        <p class="lede">
+          Deux mécanismes, deux questions différentes. L'un demande si le
+          service répond encore, l'autre si quelqu'un essaie d'entrer. Les deux
+          tournent hors de l'infrastructure surveillée.
+        </p>
+        <p class="stamp">
+          Documentation technique &nbsp;&middot;&nbsp; 4 décembre 2026
+        </p>
+      </div>
+    </header>
 
-<main id="contenu">
-  <div class="wrap">
+    <main id="contenu">
+      <div class="wrap">
+        <nav class="back">
+          <a href="index.html">&larr; Sommaire</a>
+        </nav>
 
-    <nav class="back">
-      <a href="index.html">&larr; Sommaire</a>
-    </nav>
-
-    <div class="banner">
-      <div class="lab">Plateformes</div>
-      <div class="val"><strong>2 déployées</strong></div>
-      <div class="sep"></div>
-      <div class="lab">Mécanismes</div>
-      <div class="val"><strong>Métriques &middot; détection</strong></div>
-      <div class="sep"></div>
-      <div class="lab">Alerte chronométrée</div>
-      <div class="val"><strong>À produire</strong></div>
-    </div>
-
-    <h2 class="sec-title">Documents de la brique</h2>
-    <p class="sec-hint">2 documents</p>
-
-    <div class="grid">
-
-      <a class="card" href="zbx-01-deploiement.html">
-        <span class="card__icon" aria-hidden="true">🛰️</span>
-        <span class="card__tag">01 / Métriques</span>
-        <h3>Plateforme de supervision Zabbix</h3>
-        <p>Trois services, une base dédiée et un réseau isolé sur une machine hors du cluster.</p>
-        <div class="pills">
-          <span class="pill">Docker</span>
-          <span class="pill">Docker Compose</span>
-          <span class="pill">PostgreSQL</span>
-          <span class="pill">volume nommé</span>
+        <div class="banner">
+          <div class="lab">Plateformes</div>
+          <div class="val"><strong>2 déployées</strong></div>
+          <div class="sep"></div>
+          <div class="lab">Mécanismes</div>
+          <div class="val"><strong>Métriques &middot; détection</strong></div>
+          <div class="sep"></div>
+          <div class="lab">Détection mesurée</div>
+          <div class="val"><strong>5 s</strong></div>
         </div>
-        <div class="card__foot">
-          Consulter <span aria-hidden="true">&rarr;</span>
-          <span class="status status--ok">Mesuré</span>
+
+        <h2 class="sec-title">Documents de la brique</h2>
+        <p class="sec-hint">1 plateforme &middot; 2 documents</p>
+
+        <div class="grid">
+          <a class="card" href="zabbix.html">
+            <span class="card__icon" aria-hidden="true">🛰️</span>
+            <span class="card__tag">01 / Plateforme</span>
+            <h3>Zabbix — déploiement et mesure</h3>
+            <p>
+              Trois services, une base dédiée et un réseau isolé hors du
+              cluster, puis un hôte raccordé et une alerte mesurée.
+            </p>
+            <div class="pills">
+              <span class="pill">Docker</span>
+              <span class="pill">Docker Compose</span>
+              <span class="pill">PostgreSQL</span>
+              <span class="pill">volume nommé</span>
+            </div>
+            <div class="card__foot">
+              Consulter <span aria-hidden="true">&rarr;</span>
+              <span class="status status--ok">Mesuré</span>
+            </div>
+          </a>
+
+          <a class="card" href="wazuh-01-detection.html">
+            <span class="card__icon" aria-hidden="true">🔍</span>
+            <span class="card__tag">02 / Détection</span>
+            <h3>Détection d'intrusion Wazuh</h3>
+            <p>
+              Attaque provoquée depuis la station d'audit, alerte classée et
+              rattachée à une technique connue.
+            </p>
+            <div class="pills">
+              <span class="pill">SIEM</span>
+              <span class="pill">agent</span>
+              <span class="pill">MITRE ATT&amp;CK</span>
+              <span class="pill">niveaux d'alerte</span>
+              <span class="pill">brute force</span>
+            </div>
+            <div class="card__foot">
+              Consulter <span aria-hidden="true">&rarr;</span>
+              <span class="status status--ok">Mesuré</span>
+            </div>
+          </a>
         </div>
-      </a>
 
-      <a class="card" href="wazuh-01-detection.html">
-        <span class="card__icon" aria-hidden="true">🔍</span>
-        <span class="card__tag">02 / Détection</span>
-        <h3>Détection d'intrusion Wazuh</h3>
-        <p>Attaque provoquée depuis la station d'audit, alerte classée et rattachée à une technique connue.</p>
-        <div class="pills">
-          <span class="pill">SIEM</span>
-          <span class="pill">agent</span>
-          <span class="pill">MITRE ATT&amp;CK</span>
-          <span class="pill">niveaux d'alerte</span>
-          <span class="pill">brute force</span>
-        </div>
-        <div class="card__foot">
-          Consulter <span aria-hidden="true">&rarr;</span>
-          <span class="status status--ok">Mesuré</span>
-        </div>
-      </a>
+        <article>
+          <h2>Pourquoi deux outils pour une seule brique</h2>
+          <p>
+            Le cahier des charges demande une supervision centralisée avec
+            remontée d'alerte. Deux mécanismes y répondent, et
+            <strong>aucun ne remplace l'autre</strong>.
+          </p>
+          <table>
+            <thead>
+              <tr>
+                <th></th>
+                <th>Supervision par métriques</th>
+                <th>Détection d'intrusion</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Question posée</td>
+                <td>Le service répond-il encore ?</td>
+                <td>Quelqu'un essaie-t-il d'entrer ?</td>
+              </tr>
+              <tr>
+                <td>Ce qu'elle lit</td>
+                <td>Ressources, disponibilité, seuils</td>
+                <td>Journaux, authentifications, intégrité</td>
+              </tr>
+              <tr>
+                <td>Déclenchement</td>
+                <td>Une valeur sort de sa plage</td>
+                <td>Une séquence correspond à une règle</td>
+              </tr>
+              <tr>
+                <td>Ce qu'elle rate</td>
+                <td>Une attaque qui n'épuise aucune ressource</td>
+                <td>Un service arrêté sans trace suspecte</td>
+              </tr>
+            </tbody>
+          </table>
+          <p>
+            Une panne silencieuse ne produit aucune alerte de sécurité. Une
+            attaque réussie ne consomme souvent rien. Il faut les deux pour
+            couvrir les deux angles morts.
+          </p>
 
-    </div>
+          <h2>Ce que la brique démontre</h2>
+          <ul>
+            <li>
+              Deux plateformes déployées hors de l'infrastructure surveillée
+            </li>
+            <li>
+              Une alerte de supervision levée en cinq secondes, refermée seule
+              au rétablissement
+            </li>
+            <li>
+              Une attaque par force brute réellement provoquée, pas simulée
+            </li>
+            <li>
+              Une alerte horodatée, avec son niveau et sa technique d'attaque
+            </li>
+            <li>
+              Une mesure de conformité qui fixe un point de départ au
+              durcissement
+            </li>
+          </ul>
 
-    <article>
-      <h2>Pourquoi deux outils pour une seule brique</h2>
-      <p>
-        Le cahier des charges demande une supervision centralisée avec remontée
-        d'alerte. Deux mécanismes y répondent, et <strong>aucun ne remplace
-        l'autre</strong>.
-      </p>
+          <h2>Le principe qui tient les deux</h2>
+          <p>
+            Un serveur de supervision installé sur la machine qu'il surveille ne
+            peut pas signaler la panne de cette machine. Les deux plateformes
+            vivent donc sur un châssis distinct de celui qui porte le cluster.
+          </p>
+          <p>
+            Ce que la supervision ne fait pas : elle prévient, elle ne répare
+            pas. Sans personne pour lire l'alerte, elle ne produit qu'un
+            journal.
+          </p>
+        </article>
+      </div>
+    </main>
 
-      <table>
-        <thead>
-          <tr><th></th><th>Supervision par métriques</th><th>Détection d'intrusion</th></tr>
-        </thead>
-        <tbody>
-          <tr><td>Question posée</td><td>Le service répond-il encore ?</td><td>Quelqu'un essaie-t-il d'entrer ?</td></tr>
-          <tr><td>Ce qu'elle lit</td><td>Ressources, disponibilité, seuils</td><td>Journaux, authentifications, intégrité</td></tr>
-          <tr><td>Déclenchement</td><td>Une valeur sort de sa plage</td><td>Une séquence correspond à une règle</td></tr>
-          <tr><td>Ce qu'elle rate</td><td>Une attaque qui n'épuise aucune ressource</td><td>Un service arrêté sans trace suspecte</td></tr>
-        </tbody>
-      </table>
-
-      <p>
-        Une panne silencieuse ne produit aucune alerte de sécurité. Une attaque
-        réussie ne consomme souvent rien. Il faut les deux pour couvrir
-        les deux angles morts.
-      </p>
-
-      <h2>Ce que la brique démontre</h2>
-      <ul>
-        <li>Deux plateformes déployées hors de l'infrastructure surveillée</li>
-        <li>Une attaque par force brute réellement provoquée, pas simulée</li>
-        <li>Une alerte horodatée, avec son niveau et sa technique d'attaque</li>
-        <li>Une mesure de conformité qui fixe un point de départ au durcissement</li>
-      </ul>
-
-      <h2>Le principe qui tient les deux</h2>
-      <p>
-        Un serveur de supervision installé sur la machine qu'il surveille ne
-        peut pas signaler la panne de cette machine. Les deux plateformes vivent
-        donc sur un châssis distinct de celui qui porte le cluster.
-      </p>
-      <p>
-        Ce que la supervision ne fait pas : elle prévient, elle ne répare pas.
-        Sans personne pour lire l'alerte, elle ne produit qu'un journal.
-      </p>
-    </article>
-
-  </div>
-</main>
-
-<footer>
-  <p>Santélia &middot; documentation technique &middot; 3 décembre 2026</p>
-</footer>
-
-</body>
+    <footer>
+      <p>Santélia &middot; documentation technique &middot; 4 décembre 2026</p>
+    </footer>
+  </body>
 </html>

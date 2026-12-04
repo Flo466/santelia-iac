@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f1efe4" />
+    <title>Santélia — Supervision : hôte raccordé et alerte
+chronométrée</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+    <header class="masthead">
+      <div class="wrap">
+        <p class="eyebrow">Sant&eacute;lia &middot; dossier technique</p>
+        <h1>Santélia — Supervision : hôte raccordé et alerte
+chronométrée</h1>
+        <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 04/12/2026</p>
+      </div>
+    </header>
+    <main class="wrap" id="contenu">
+      <a class="back" href="index.html">&larr; Sommaire</a>
+      <article><blockquote>
+<p>Brique 03 — Zabbix. Un hôte réel, des métriques collectées, une
+alerte mesurée au bout de cinq secondes. 04/12/2026</p>
+</blockquote>
+<hr />
+<h2 id="objet">1. Objet</h2>
+<p>La plateforme de supervision était déployée mais ne surveillait rien.
+Ce document couvre le raccordement d’un premier hôte, la mesure de ce
+que le modèle de supervision remonte réellement, et le chronométrage
+d’une alerte provoquée.</p>
+<p>Il répond à l’exigence de recette de la brique 03 : <strong>vérifier
+la remontée et déclencher une alerte</strong>.</p>
+<hr />
+<h2 id="lhôte-choisi">2. L’hôte choisi</h2>
+<figure>
+<img src="figures/fig-24-zbx-hote-raccorde.png" alt="Liste des hôtes Zabbix avec l'hôte raccordé en vert">
+<figcaption>
+L’hôte <code>srv-dpi-santelia</code> raccordé, availability ZBX verte,
+face à l’hôte interne resté en échec.
+</figcaption>
+</figure>
+<table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Valeur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Hôte</td>
+<td><code>srv-dpi-santelia</code></td>
+</tr>
+<tr>
+<td>Adresse</td>
+<td>192.168.1.160</td>
+</tr>
+<tr>
+<td>Interface de collecte</td>
+<td>Agent, port 10050</td>
+</tr>
+<tr>
+<td>Groupe</td>
+<td><code>Santélia</code></td>
+</tr>
+<tr>
+<td>Modèle appliqué</td>
+<td><code>Linux by Zabbix agent</code></td>
+</tr>
+<tr>
+<td>État</td>
+<td>Actif, availability <strong>verte</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>La cible n’est pas choisie au hasard.</strong> C’est la
+machine critique du scénario Santélia, celle qui porte le plan de
+reprise et dont la bascule a été mesurée à 2 min 24 s. Superviser cette
+machine, c’est superviser ce que le dossier promet de rendre
+disponible.</p>
+<p><strong>Ce que la capture montre aussi.</strong> La ligne
+<code>Zabbix server</code>, juste en dessous, reste en échec : aucun
+agent n’est installé sur le serveur lui-même. Le superviseur ne
+surveille pas son propre socle, et cette ligne rouge le signale en
+permanence.</p>
+<hr />
+<h2 id="ce-que-le-raccordement-produit">3. Ce que le raccordement
+produit</h2>
+<p>L’attachement du modèle ne crée pas seulement une ligne dans une
+liste.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Élément créé</th>
+<th>Nombre</th>
+<th>Origine</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Métriques</td>
+<td><strong>69</strong></td>
+<td>modèle, puis règles de découverte</td>
+</tr>
+<tr>
+<td>Déclencheurs</td>
+<td><strong>26</strong></td>
+<td>modèle, puis déclencheur ajouté</td>
+</tr>
+<tr>
+<td>Graphiques</td>
+<td><strong>14</strong></td>
+<td>modèle</td>
+</tr>
+<tr>
+<td>Règles de découverte</td>
+<td><strong>3</strong></td>
+<td>interfaces réseau, systèmes de fichiers</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Les deux tiers des métriques apparaissent seuls.</strong> Les
+règles de découverte interrogent la machine, relèvent ses interfaces et
+ses points de montage, puis créent les métriques correspondantes. Une
+machine avec quatre interfaces et trois systèmes de fichiers n’a pas
+besoin de quatre et trois déclarations manuelles.</p>
+<p><strong>L’inventaire remonte également.</strong> Description du
+système, version du noyau, architecture, nom d’hôte : ces informations
+sont lues par l’agent, pas saisies par l’administrateur.</p>
+<hr />
+<h2 id="la-métrique-ajoutée">4. La métrique ajoutée</h2>
+<p>Le modèle fournit des métriques de ressources, pas de disponibilité
+applicative. Une métrique a donc été ajoutée pour surveiller le service
+HTTP de la machine.</p>
+<figure>
+<img src="figures/fig-25-zbx-item-service-http.png" alt="Formulaire de création de la métrique Service HTTP">
+<figcaption>
+Métrique <code>net.tcp.service[http,,80]</code>, collectée toutes les
+dix secondes.
+</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Paramètre</th>
+<th>Valeur</th>
+<th>Raison</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Clé</td>
+<td><code>net.tcp.service[http,,80]</code></td>
+<td>Interroge l’agent, qui tente une connexion sur le port 80 de la
+machine locale</td>
+</tr>
+<tr>
+<td>Type d’information</td>
+<td>Numérique non signé</td>
+<td>La valeur vaut 1 ou 0</td>
+</tr>
+<tr>
+<td>Intervalle</td>
+<td><strong>10 s</strong></td>
+<td>Choix de mesure, voir ci-dessous</td>
+</tr>
+</tbody>
+</table>
+<p><strong>L’intervalle est un choix de recette, pas un réglage par
+défaut.</strong> La valeur livrée est de soixante secondes. Avec cet
+intervalle, une panne survenue juste après un relevé n’est signalée
+qu’une minute plus tard, et le délai mesuré ne dit plus rien de la
+réactivité du dispositif : il ne mesure que la position de la panne dans
+le cycle. Dix secondes rendent la mesure interprétable.</p>
+<p><strong>Le contrôle avant enregistrement.</strong> La fenêtre de test
+interroge la cible à travers le serveur, et non depuis le serveur
+lui-même.</p>
+<figure>
+<img src="figures/fig-26-zbx-test-item.png" alt="Fenêtre de test de la métrique, valeur 1">
+<figcaption>
+Valeur obtenue : 1. La chaîne serveur, réseau et agent fonctionne de
+bout en bout.
+</figcaption>
+</figure>
+<p>Une seule valeur prouve ici trois choses : la clé est syntaxiquement
+valide, l’agent répond, et le flux réseau entre le serveur de
+supervision et la cible est ouvert. C’est le contrôle le plus rentable
+de toute la configuration.</p>
+<hr />
+<h2 id="le-déclencheur">5. Le déclencheur</h2>
+<p>Une métrique collecte une valeur. Elle ne décide rien. Le déclencheur
+est ce qui transforme une valeur en événement.</p>
+<figure>
+<img src="figures/fig-27-zbx-trigger-expression.png" alt="Formulaire du déclencheur Service HTTP indisponible">
+<figcaption>
+Déclencheur de sévérité haute, sur la valeur nulle de la métrique.
+</figcaption>
+</figure>
+<table>
+<thead>
+<tr>
+<th>Paramètre</th>
+<th>Valeur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nom</td>
+<td><code>Service HTTP indisponible</code></td>
+</tr>
+<tr>
+<td>Sévérité</td>
+<td>Haute</td>
+</tr>
+<tr>
+<td>Expression</td>
+<td><code>last(/srv-dpi-santelia/net.tcp.service[http,,80])=0</code></td>
+</tr>
+<tr>
+<td>Résolution</td>
+<td>Automatique, sur retour à la valeur 1</td>
+</tr>
+</tbody>
+</table>
+<p><strong>La résolution est automatique et c’est volontaire.</strong>
+Un déclencheur qui ne se referme pas oblige à acquitter chaque alerte à
+la main, et une console pleine d’alertes acquittées ne se lit plus. La
+valeur remonte toutes les dix secondes : le retour à 1 referme
+l’événement sans intervention.</p>
+<hr />
+<h2 id="la-mesure">6. La mesure</h2>
+<p>Le service a été arrêté, puis relancé, en relevant l’heure à chaque
+commande.</p>
+<table>
+<thead>
+<tr>
+<th>Instant</th>
+<th>Événement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>18:32:21</strong></td>
+<td>Arrêt du service HTTP sur la cible</td>
+</tr>
+<tr>
+<td><strong>18:32:26</strong></td>
+<td>Alerte <code>PROBLEM</code> enregistrée par Zabbix</td>
+</tr>
+<tr>
+<td><strong>18:33:42</strong></td>
+<td>Relance du service</td>
+</tr>
+<tr>
+<td><strong>18:33:46</strong></td>
+<td>Alerte passée en <code>RESOLVED</code></td>
+</tr>
+</tbody>
+</table>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Indicateur</th>
+<th>Valeur</th>
+<th>Ce qu’il mesure</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Délai de détection</strong></td>
+<td><strong>5 s</strong></td>
+<td>Entre la panne et l’alerte affichée</td>
+</tr>
+<tr>
+<td><strong>Délai de résolution</strong></td>
+<td><strong>4 s</strong></td>
+<td>Entre le rétablissement et la fermeture de l’alerte</td>
+</tr>
+<tr>
+<td><strong>Durée de l’indisponibilité alertée</strong></td>
+<td><strong>1 min 20 s</strong></td>
+<td>Entre l’ouverture et la fermeture du problème</td>
+</tr>
+</tbody>
+</table>
+<figure>
+<img src="figures/fig-28-zbx-evenement-detail.png" alt="Détail de l'événement avec expression, sévérité et horodatage">
+<figcaption>
+Détail de l’événement : expression évaluée, valeur opérationnelle nulle,
+horodatage à la seconde.
+</figcaption>
+</figure>
+<figure>
+<img src="figures/fig-29-zbx-probleme-en-cours.png" alt="Écran des problèmes avec l'alerte en cours">
+<figcaption>
+Problème ouvert, sévérité haute, rattaché à l’hôte et à la métrique.
+</figcaption>
+</figure>
+<figure>
+<img src="figures/fig-30-zbx-probleme-resolu.png" alt="Écran des problèmes avec l'alerte résolue">
+<figcaption>
+Le problème s’est refermé seul après le rétablissement, sans
+acquittement manuel.
+</figcaption>
+</figure>
+<p><strong>Le délai de cinq secondes s’explique.</strong> L’intervalle
+de collecte est de dix secondes, la panne est survenue au milieu d’un
+cycle. Le dispositif n’a pas de latence propre : il voit la panne au
+relevé suivant. La mesure ne dit donc pas « Zabbix réagit en cinq
+secondes », elle dit « la détection est bornée par l’intervalle choisi
+».</p>
+<p><strong>Ce que la mesure ne prouve pas.</strong> Elle établit que
+l’alerte est levée et refermée. Elle n’établit pas qu’un humain serait
+prévenu : aucune action de notification n’est configurée, et l’alerte
+reste dans la console. C’est l’écart principal de cette brique, et il
+est traité au point de vigilance n° 1.</p>
+<p><strong>Le décalage horaire a été corrigé avant la mesure.</strong>
+La cible était en temps universel alors que le serveur de supervision
+est réglé sur l’heure de Paris. Une alerte horodatée une heure avant la
+commande qui l’a provoquée rend toute chronologie ininterprétable, en
+particulier pendant un incident de sécurité. La cible a été alignée
+avant le relevé.</p>
+<hr />
+<h2 id="points-de-vigilance">7. Points de vigilance</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>#</th>
+<th>Constat</th>
+<th>Conséquence</th>
+<th>Mesure appliquée</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Aucune action de notification configurée</td>
+<td>L’alerte n’existe que dans l’interface ; personne n’est prévenu en
+dehors de la console</td>
+<td>Notification à organiser, par messagerie ou courriel</td>
+</tr>
+<tr>
+<td>2</td>
+<td>Collecte de l’agent en clair, sans authentification mutuelle</td>
+<td>Un agent peut être usurpé ou écouté sur le segment</td>
+<td>Chiffrement par clé prépartagée à déployer</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Le superviseur ne surveille pas son propre socle</td>
+<td>Une panne du serveur de supervision ne produit aucune alerte</td>
+<td>Hôte interne désactivé pour ne pas saturer la console ; agent à
+installer sur le serveur</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Intervalle de collecte fixé pour la mesure</td>
+<td>Un intervalle court multiplie les relevés et l’historique</td>
+<td>Intervalle à arbitrer par criticité de la métrique</td>
+</tr>
+<tr>
+<td>5</td>
+<td>Port d’écoute de l’agent ouvert à tout le segment</td>
+<td>Surface d’écoute inutilement large</td>
+<td>Filtrage réseau à planifier avec le pare-feu</td>
+</tr>
+</tbody>
+</table>
+<p><strong>N° 1 est le plus sérieux, et il n’est pas technique.</strong>
+Toute la chaîne fonctionne, du service jusqu’à l’écran, mais elle
+s’arrête à l’écran. Un dispositif de supervision qui n’avertit personne
+ne réduit pas la durée d’indisponibilité : il produit un journal que
+quelqu’un consultera après coup.</p>
+<p><strong>N° 2 rejoint un constat identique sur la détection
+d’intrusion.</strong> Les deux plateformes de la brique communiquent en
+clair et acceptent leurs agents sans contrôle d’origine. Deux
+mécanismes, un seul défaut, une seule mesure à écrire dans la politique
+de sécurité.</p>
+<hr />
+<h2 id="ce-que-cette-section-apporte-au-dossier">8. Ce que cette section
+apporte au dossier</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Apport</th>
+<th>Détail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>La preuve de recette de la brique 03</td>
+<td>Une alerte réellement provoquée, horodatée, avec son délai de
+détection et de résolution</td>
+</tr>
+<tr>
+<td>Une mesure explicable</td>
+<td>Le délai est borné par l’intervalle choisi, et cette relation est
+démontrée plutôt que supposée</td>
+</tr>
+<tr>
+<td>Un actif réellement supervisé</td>
+<td>La machine critique du scénario, pas un serveur de
+démonstration</td>
+</tr>
+<tr>
+<td>La distinction détecter et rétablir</td>
+<td>Zabbix détecte en 5 s ; le gestionnaire de disponibilité rétablit en
+2 min 24 s. Deux mécanismes, deux échelles</td>
+</tr>
+</tbody>
+</table>
+<p><strong>La comparaison des deux briques est l’argument le plus
+fort.</strong> La haute disponibilité rétablit le service en deux
+minutes vingt-quatre. La supervision signale la panne en cinq secondes.
+Le service est donc signalé avant d’être rétabli, et l’exploitant
+dispose de deux minutes pour décider s’il intervient ou s’il laisse le
+gestionnaire faire son travail. Sans la supervision, ces deux minutes
+sont du silence.</p>
+<hr />
+<p><em>Documentation technique — brique 03, supervision par
+métriques.</em></p></article>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p>Sant&eacute;lia &middot; documentation technique &middot; 04/12/2026</p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Zabbix — Santélia</title>
+<link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<a class="skip" href="#contenu">Aller au contenu</a>
+
+<header class="masthead">
+  <div class="wrap">
+    <p class="eyebrow">Santélia &middot; brique 3 sur 4 &middot; supervision &middot; Zabbix</p>
+    <h1>Supervision par métriques</h1>
+    <p class="lede">
+      Zabbix r&eacute;pond &agrave; une seule question : le service r&eacute;pond-il
+      encore ? Deux documents couvrent la plateforme, du d&eacute;ploiement des
+      conteneurs jusqu'&agrave; l'alerte provoqu&eacute;e et chronom&eacute;tr&eacute;e.
+    </p>
+    <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 5 d&eacute;cembre 2026</p>
+  </div>
+</header>
+
+<main id="contenu">
+  <div class="wrap">
+
+    <nav class="back">
+      <a href="supervision.html">&larr; Supervision</a>
+    </nav>
+
+    <div class="banner">
+      <div class="lab">Plateforme</div>
+      <div class="val"><strong>Zabbix 7.0</strong></div>
+      <div class="sep"></div>
+      <div class="lab">Documents</div>
+      <div class="val"><strong>2</strong></div>
+      <div class="sep"></div>
+      <div class="lab">D&eacute;tection mesur&eacute;e</div>
+      <div class="val"><strong>5 s</strong></div>
+    </div>
+
+    <h2 class="sec-title">Documents de la plateforme</h2>
+    <p class="sec-hint">2 documents</p>
+
+    <div class="grid">
+
+      <a class="card" href="zbx-01-deploiement.html">
+        <span class="card__icon" aria-hidden="true">🛰</span>
+        <span class="card__tag">01 / D&eacute;ploiement</span>
+        <h3>Plateforme de supervision Zabbix</h3>
+        <p>Trois services, une base d&eacute;di&eacute;e et un r&eacute;seau isol&eacute;,
+           sur une machine hors du cluster.</p>
+        <div class="pills">
+          <span class="pill">Docker</span>
+          <span class="pill">Docker Compose</span>
+          <span class="pill">PostgreSQL</span>
+          <span class="pill">volume nomm&eacute;</span>
+        </div>
+        <div class="card__foot">
+          Consulter <span aria-hidden="true">&rarr;</span>
+          <span class="status status--ok">Mesur&eacute;</span>
+        </div>
+      </a>
+
+      <a class="card" href="zbx-02-alerte-chronometree.html">
+        <span class="card__icon" aria-hidden="true">⏱</span>
+        <span class="card__tag">02 / Alerte chronom&eacute;tr&eacute;e</span>
+        <h3>H&ocirc;te raccord&eacute; et alerte mesur&eacute;e</h3>
+        <p>Un h&ocirc;te r&eacute;el, des m&eacute;triques collect&eacute;es, une panne
+           provoqu&eacute;e et une alerte lev&eacute;e en cinq secondes.</p>
+        <div class="pills">
+          <span class="pill">agent</span>
+          <span class="pill">m&eacute;trique personnalis&eacute;e</span>
+          <span class="pill">d&eacute;clencheur</span>
+          <span class="pill">horodatage</span>
+        </div>
+        <div class="card__foot">
+          Consulter <span aria-hidden="true">&rarr;</span>
+          <span class="status status--ok">Mesur&eacute;</span>
+        </div>
+      </a>
+
+    </div>
+
+  </div>
+</main>
+
+<footer class="wrap">
+  <p>Sant&eacute;lia &middot; documentation technique &middot; 5 d&eacute;cembre 2026</p>
+</footer>
+
+</body>
+</html>
