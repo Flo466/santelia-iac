@@ -887,20 +887,12 @@ modification est appliquée.</p>
 <td>Algorithmes MAC annoncés</td>
 <td><strong>6</strong>, contre 10 avant</td>
 </tr>
-<tr>
-<td><code>umac-64</code> et <code>hmac-sha1</code></td>
-<td><strong>disparus</strong></td>
-</tr>
-<tr>
-<td>Nouvelle connexion SSH</td>
-<td>fonctionnelle</td>
-</tr>
-<tr>
-<td>Cluster</td>
-<td>toujours quorate</td>
-</tr>
 </tbody>
 </table>
+<div class="line-block"><code>umac-64</code> et <code>hmac-sha1</code> |
+<strong>disparus</strong> |<br />
+Nouvelle connexion SSH | fonctionnelle |<br />
+Cluster | toujours quorate |</div>
 <p><strong>Confirmé par l’outil</strong> : le second scan ne remonte
 plus le résultat « Weak MAC Algorithm(s) Supported » (section 7.4).</p>
 <p><strong>Retour arrière</strong> : supprimer le fichier puis recharger
@@ -967,6 +959,14 @@ retenues</h3>
 comparés</h3>
 <p><strong>Premier scan, avant remédiation. Durée 29 minutes.</strong>
 54 résultats, dont 1 CVE.</p>
+<figure>
+<img src="figures/fig-31-audit-openvas-avant.png" alt="Rapport du premier scan, Weak MAC présent">
+<figcaption>
+Premier scan, 29 minutes, 54 résultats. Le résultat <code>Weak MAC
+Algorithm(s) Supported</code> est présent en sévérité basse, sur le port
+22.
+</figcaption>
+</figure>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -1083,6 +1083,15 @@ minutes.</strong></p>
 algorithmes restants ne sont plus considérés comme faibles : la
 remédiation est confirmée par deux sources indépendantes, l’énumération
 directe des algorithmes négociés et le scan de vulnérabilités.</p>
+<figure>
+<img src="figures/fig-32-audit-openvas-apres.png" alt="Rapport du second scan, Weak MAC absent">
+<figcaption>
+Second scan, 21 minutes, même cible, même configuration. Le résultat
+<code>Weak MAC Algorithm(s) Supported</code> ne figure plus dans le
+rapport : la remédiation est constatée par l’outil de scan, après
+l’avoir été par l’énumération directe.
+</figcaption>
+</figure>
 <p><strong>Ce que le scan ne voit pas.</strong> L’interface
 d’administration sur 8006 ne produit aucun résultat de vulnérabilité :
 c’est une exposition, pas une faille. Nmap reste la source du constat n°
@@ -1228,7 +1237,7 @@ PORT     STATE SERVICE
 111/tcp  open  rpcbind
 3128/tcp open  squid-http
 8006/tcp open  wpl-analytics
-MAC Address: BC:24:11:AF:C8:7C (Proxmox Server Solutions GmbH)</code></pre>
+MAC Address: BC:24:11:AB:C8:7C (Proxmox Server Solutions GmbH)</code></pre>
 <h3 id="a.5-état-du-cluster-avant-remédiation">A.5 État du cluster —
 avant remédiation</h3>
 <pre><code>Quorum information

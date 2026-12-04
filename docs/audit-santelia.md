@@ -337,6 +337,7 @@ systemctl reload ssh
 | Relevé | Valeur |
 | --- | --- |
 | Algorithmes MAC annoncés | **6**, contre 10 avant |
+
 | `umac-64` et `hmac-sha1` | **disparus** |
 | Nouvelle connexion SSH | fonctionnelle |
 | Cluster | toujours quorate |
@@ -371,6 +372,11 @@ systemctl reload ssh
 
 **Premier scan, avant remédiation. Durée 29 minutes.** 54 résultats, dont 1 CVE.
 
+<figure>
+  <img src="figures/fig-31-audit-openvas-avant.png" alt="Rapport du premier scan, Weak MAC présent">
+  <figcaption>Premier scan, 29 minutes, 54 résultats. Le résultat <code>Weak MAC Algorithm(s) Supported</code> est présent en sévérité basse, sur le port 22.</figcaption>
+</figure>
+
 | Sévérité | Nombre | Détail |
 | --- | --- | --- |
 | **Critique** | **1** | Proxmox VE End of Life — 10,0 |
@@ -398,6 +404,11 @@ systemctl reload ssh
 | ICMP Timestamp Reply Information Disclosure | 2,1 — basse | 2,1 — basse |
 
 **Le résultat visé a disparu du rapport.** Les six algorithmes restants ne sont plus considérés comme faibles : la remédiation est confirmée par deux sources indépendantes, l'énumération directe des algorithmes négociés et le scan de vulnérabilités.
+
+<figure>
+  <img src="figures/fig-32-audit-openvas-apres.png" alt="Rapport du second scan, Weak MAC absent">
+  <figcaption>Second scan, 21 minutes, même cible, même configuration. Le résultat <code>Weak MAC Algorithm(s) Supported</code> ne figure plus dans le rapport : la remédiation est constatée par l'outil de scan, après l'avoir été par l'énumération directe.</figcaption>
+</figure>
 
 **Ce que le scan ne voit pas.** L'interface d'administration sur 8006 ne produit aucun résultat de vulnérabilité : c'est une exposition, pas une faille. Nmap reste la source du constat n° 1.
 
@@ -492,7 +503,7 @@ PORT     STATE SERVICE
 111/tcp  open  rpcbind
 3128/tcp open  squid-http
 8006/tcp open  wpl-analytics
-MAC Address: BC:24:11:AF:C8:7C (Proxmox Server Solutions GmbH)
+MAC Address: BC:24:11:AB:C8:7C (Proxmox Server Solutions GmbH)
 ```
 
 ### A.5 État du cluster — avant remédiation
