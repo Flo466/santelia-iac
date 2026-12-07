@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f1efe4" />
+    <title>Santélia — Supervision : surveillance des fichiers et réponse
+active</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+    <header class="masthead">
+      <div class="wrap">
+        <p class="eyebrow">Sant&eacute;lia &middot; dossier technique</p>
+        <h1>Santélia — Supervision : surveillance des fichiers et
+réponse active</h1>
+        <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 07/12/2026</p>
+      </div>
+    </header>
+    <main class="wrap" id="contenu">
+      <a class="back" href="index.html">&larr; Sommaire</a>
+      <article><blockquote>
+<p>Brique 03 — Wazuh, volet réaction. Savoir qu’un fichier sensible a
+bougé, puis bloquer l’attaquant sans attendre un humain. 07/12/2026</p>
+</blockquote>
+<hr />
+<h2 id="objet">1. Objet</h2>
+<p>Le volet précédent installait la détection : une attaque par force
+brute était reconnue, qualifiée et rattachée à une technique d’attaque
+connue. Ce document va deux crans plus loin.</p>
+<p>D’abord, savoir qu’un fichier sensible a été touché, et quoi
+exactement a changé. Ensuite, laisser la plateforme réagir seule :
+bloquer l’attaquant pendant quelques minutes, sans qu’un technicien ait
+à intervenir.</p>
+<p>C’est la réponse à la question que tout le monde pose après avoir vu
+une alerte : <strong>et maintenant, on fait quoi ?</strong></p>
+<hr />
+<h2 id="la-surveillance-de-lintégrité-des-fichiers">2. La surveillance
+de l’intégrité des fichiers</h2>
+<p>L’agent calcule une empreinte de chaque fichier surveillé, puis la
+compare à la précédente. Trois modes existent :</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Comportement</th>
+<th>Coût</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Périodique</td>
+<td>un scan complet toutes les douze heures par défaut</td>
+<td>invisible pour l’utilisateur, mais une modification peut attendre
+douze heures</td>
+</tr>
+<tr>
+<td><strong>Temps réel</strong></td>
+<td>le noyau prévient l’agent au moment du changement</td>
+<td>une alerte en quelques secondes</td>
+</tr>
+<tr>
+<td>Who-data</td>
+<td>temps réel, plus le nom de l’utilisateur et du programme</td>
+<td>nécessite auditd, plus lourd à mettre en place</td>
+</tr>
+</tbody>
+</table>
+<p>Le mode retenu est le temps réel, sur un dossier dédié. La
+déclaration tient en une ligne, dans le bloc
+<code>&lt;syscheck&gt;</code> de l’agent :</p>
+<pre class="xml"><code>&lt;directories realtime=&quot;yes&quot; report_changes=&quot;yes&quot; check_all=&quot;yes&quot;&gt;/srv/santelia/dossiers&lt;/directories&gt;</code></pre>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Option</th>
+<th>Ce qu’elle apporte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>realtime="yes"</code></td>
+<td>la modification est signalée à l’instant, pas au prochain scan</td>
+</tr>
+<tr>
+<td><code>report_changes="yes"</code></td>
+<td>l’alerte contient le texte avant et après, donc ce qui a changé</td>
+</tr>
+<tr>
+<td><code>check_all="yes"</code></td>
+<td>tout est vérifié : empreinte, taille, permissions, propriétaire,
+dates</td>
+</tr>
+</tbody>
+</table>
+<p>L’agent confirme les options retenues au redémarrage :</p>
+<pre><code>$ grep &quot;santelia/dossiers&quot; /var/ossec/logs/ossec.log | tail -2
+
+Monitoring path: &#39;/srv/santelia/dossiers&#39;, with options &#39;size | permissions | owner |
+group | mtime | inode | hash_md5 | hash_sha1 | hash_sha256 | report_changes | realtime&#39;
+Directory set for real time monitoring: &#39;/srv/santelia/dossiers&#39;</code></pre>
+<p><strong>L’option qui change tout est
+<code>report_changes</code>.</strong> Sans elle, on sait qu’un fichier a
+bougé. Avec elle, on sait quelle valeur a été remplacée. Sur un fichier
+de configuration d’accès, c’est la différence entre constater et
+enquêter.</p>
+<hr />
+<h2 id="ce-que-produit-la-surveillance">3. Ce que produit la
+surveillance</h2>
+<p>Trois actions possibles sur un fichier, trois alertes distinctes,
+trois niveaux de gravité.</p>
+<figure>
+<img src="figures/fig-33-wazuh-alertes-550-554-553.png" alt="Les trois alertes de surveillance de fichiers dans le tableau de bord">
+<figcaption>
+Trois actions, trois alertes en six secondes : modification, ajout,
+suppression.
+</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Règle</th>
+<th>Sens</th>
+<th>Niveau</th>
+<th>Pourquoi ce niveau</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>554</strong></td>
+<td>fichier ajouté</td>
+<td>5</td>
+<td>un fichier de plus n’est pas suspect en soi</td>
+</tr>
+<tr>
+<td><strong>550</strong></td>
+<td>fichier modifié</td>
+<td><strong>7</strong></td>
+<td>toucher au contenu est plus grave qu’en créer un</td>
+</tr>
+<tr>
+<td><strong>553</strong></td>
+<td>fichier supprimé</td>
+<td><strong>7</strong></td>
+<td>la suppression peut effacer une trace</td>
+</tr>
+</tbody>
+</table>
+<p>Les niveaux ne sont pas décoratifs : ils classent la gravité, et
+c’est sur eux que se branchent les réactions automatiques.</p>
+<p>Le détail de l’alerte 550, en vue tableau du tableau de bord, montre
+le contenu avant et après, grâce à <code>report_changes</code> :</p>
+<figure>
+<img src="figures/fig-34-wazuh-alerte-550-diff.png" alt="Détail de l'alerte 550 avec le champ syscheck.diff">
+<figcaption>
+Le champ <code>syscheck.diff</code> donne l’ancienne et la nouvelle
+valeur du fichier.
+</figcaption>
+</figure>
+<p>La même alerte porte la technique <strong>T1565.001 — Stored Data
+Manipulation</strong>, tactique <strong>Impact</strong>, ainsi que les
+étiquettes RGPD, NIST 800-53 et PCI DSS. Une modification de données
+stockées est bien une technique d’impact, et la plateforme la nomme
+comme telle.</p>
+<hr />
+<h2 id="la-réponse-active">4. La réponse active</h2>
+<p>Le serveur voit une alerte, décide, et ordonne à l’agent d’exécuter
+une commande. Ici : <code>firewall-drop</code>, qui ajoute une règle de
+pare-feu bloquant l’adresse source.</p>
+<p>Bloc ajouté dans la configuration du serveur, avant la dernière
+balise <code>&lt;/ossec_config&gt;</code> :</p>
+<pre class="xml"><code>&lt;active-response&gt;
+  &lt;disabled&gt;no&lt;/disabled&gt;
+  &lt;command&gt;firewall-drop&lt;/command&gt;
+  &lt;location&gt;local&lt;/location&gt;
+  &lt;rules_id&gt;5763&lt;/rules_id&gt;
+  &lt;timeout&gt;180&lt;/timeout&gt;
+&lt;/active-response&gt;</code></pre>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Balise</th>
+<th>Ce qu’elle décide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>command</code></td>
+<td>l’action exécutée, ici un blocage de pare-feu</td>
+</tr>
+<tr>
+<td><code>location local</code></td>
+<td>l’action s’exécute <strong>sur la machine attaquée</strong>, pas
+ailleurs</td>
+</tr>
+<tr>
+<td><code>rules_id</code></td>
+<td>les alertes qui déclenchent l’action — on ne réagit pas à tout</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td>la durée avant annulation automatique</td>
+</tr>
+</tbody>
+</table>
+<p><strong>La décision est centralisée, l’exécution est locale.</strong>
+Le serveur ne touche jamais au pare-feu de la machine visée : il envoie
+un ordre, et c’est l’agent qui agit.</p>
+<p><strong>Une seule règle, pas trois.</strong> Le déclenchement sur
+<code>5763</code> seule, et non sur un ensemble, évite deux réponses
+actives concurrentes. Ce point est détaillé au paragraphe 6, il a coûté
+une heure de mise au point.</p>
+<p><strong>Le timeout n’est pas une minuterie locale.</strong> À
+l’expiration, c’est le serveur qui renvoie une seconde commande, avec le
+paramètre <code>delete</code>. Si le serveur tombe entre la pose et le
+retrait, le blocage reste en place indéfiniment.</p>
+<hr />
+<h2 id="la-mesure">5. La mesure</h2>
+<p>Une attaque par force brute est lancée depuis la station d’audit :
+dix mots de passe, quatre connexions parallèles, contre le compte
+<code>root</code> du nœud principal.</p>
+<pre><code>$ hydra -l root -P /tmp/mdp.txt -t 4 ssh://192.168.1.151
+
+Hydra v9.7 starting at 2026-12-07 15:01:16
+[DATA] max 4 tasks per 1 server, overall 4 tasks, 10 login tries (l:1/p:10)
+[DATA] attacking ssh://192.168.1.151:22/</code></pre>
+<p>Le nœud porte <code>MaxAuthTries 3</code> depuis l’audit de sécurité
+: après trois refus, sshd coupe la session, ce qui produit la règle 5763
+en niveau 10.</p>
+<table>
+<thead>
+<tr>
+<th>Heure</th>
+<th>Événement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>15:12:22</strong></td>
+<td>attaque lancée depuis la station d’audit</td>
+</tr>
+<tr>
+<td><strong>15:12:24</strong></td>
+<td>règle 5763 : force brute détectée, niveau 10</td>
+</tr>
+<tr>
+<td><strong>15:12:26</strong></td>
+<td>blocage exécuté sur la machine</td>
+</tr>
+<tr>
+<td><strong>15:15:26</strong></td>
+<td>blocage levé automatiquement</td>
+</tr>
+<tr>
+<td><strong>15:15:38</strong></td>
+<td>contrôle : plus aucune règle</td>
+</tr>
+</tbody>
+</table>
+<p>Le blocage, constaté directement sur la machine :</p>
+<pre><code>$ iptables -S INPUT | grep 192.168.1.245
+
+-A INPUT -s 192.168.1.245/32 -j DROP</code></pre>
+<p>Trois minutes plus tard, sans aucune intervention :</p>
+<pre><code>$ iptables -S INPUT | grep 192.168.1.245
+
+(aucune ligne)</code></pre>
+<p>Et côté plateforme, la règle 651 enregistre la décision :</p>
+<figure>
+<img src="figures/fig-35-wazuh-blocage-wazuh.png" alt="Alerte de blocage dans le tableau de bord Wazuh">
+<figcaption>
+La règle 651 « Host Blocked by firewall-drop Active Response » apparaît
+deux secondes après la détection.
+</figcaption>
+</figure>
+<table>
+<thead>
+<tr>
+<th>Indicateur</th>
+<th>Valeur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Délai entre l’attaque et le blocage</td>
+<td><strong>4 secondes</strong></td>
+</tr>
+<tr>
+<td>Durée du blocage</td>
+<td><strong>180 secondes</strong></td>
+</tr>
+<tr>
+<td>Décision humaine nécessaire</td>
+<td><strong>aucune</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Le journal de réponse active confirme la mécanique.</strong>
+À la pose, l’agent reçoit une commande <code>add</code> avec l’alerte
+qui l’a déclenchée. À l’expiration, il reçoit une commande
+<code>delete</code> portant la même alerte, et retire la règle. Le
+serveur pilote les deux extrémités.</p>
+<hr />
+<h2 id="points-de-vigilance">6. Points de vigilance</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>#</th>
+<th>Constat</th>
+<th>Conséquence</th>
+<th>Mesure appliquée</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Deux règles de déclenchement produisent deux réponses
+actives concurrentes</strong></td>
+<td>la seconde annule la première, et le blocage n’a pas lieu</td>
+<td><strong>une seule règle de corrélation par réponse
+active</strong></td>
+</tr>
+<tr>
+<td>2</td>
+<td>La règle 651 prouve que le binaire a été appelé, pas que le blocage
+a eu lieu</td>
+<td>un blocage annoncé mais inexistant donne un faux sentiment de
+protection</td>
+<td>contrôle systématique sur la machine avec <code>iptables -S</code>,
+jamais dans la console</td>
+</tr>
+<tr>
+<td>3</td>
+<td>Le retrait du blocage est une commande envoyée par le serveur</td>
+<td>si le serveur tombe après la pose, le blocage reste
+indéfiniment</td>
+<td>contrôle manuel du pare-feu après chaque essai</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Un blocage automatique ne distingue pas un attaquant d’un
+utilisateur légitime</td>
+<td>une fausse alerte coupe un accès en production</td>
+<td>délai court, blocage limité à une adresse</td>
+</tr>
+<tr>
+<td>5</td>
+<td>L’agent exécute la commande sous le compte root</td>
+<td>un ordre détourné agit avec les droits de l’agent</td>
+<td>filtrer l’accès au port de l’agent, et le chiffrer</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Le n° 1 est celui qui a coûté le plus cher, et il n’est pas
+dans la documentation.</strong> Avec <code>rules_id</code> réglé sur
+trois identifiants dont une règle à déclenchement multiple, l’attaque a
+produit deux alertes simultanées. Le journal de réponse active montre
+alors deux <code>add</code> suivis de deux <code>abort</code> : le
+gestionnaire a annulé les deux exécutions, et le pare-feu est resté
+vide. Pendant ce temps, la console affichait « Host Blocked ».</p>
+<p>Réduire la cible à une seule règle de corrélation a suffi : une
+alerte, un déclenchement, une règle de pare-feu posée.</p>
+<p><strong>Le n° 2 en découle.</strong> Un tableau de bord n’est pas une
+preuve d’effet. Il rapporte ce que le binaire a dit, pas ce que le
+système a fait.</p>
+<p><strong>Le n° 4 est le plus délicat à assumer.</strong> Une réponse
+automatique est une décision prise sans humain : elle peut se tromper.
+Le délai court et le blocage d’une seule adresse sont ce qui rend
+l’erreur réversible.</p>
+<hr />
+<h2 id="ce-que-cette-brique-apporte-au-dossier">7. Ce que cette brique
+apporte au dossier</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Apport</th>
+<th>Détail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Une détection qui va jusqu’à l’action</td>
+<td>l’alerte ne reste plus dans une console, elle produit un effet
+mesurable sur la machine</td>
+</tr>
+<tr>
+<td>La preuve du retour à la normale</td>
+<td>le blocage est levé seul, et le contrôle le confirme</td>
+</tr>
+<tr>
+<td>Un lien direct avec la gestion d’incident</td>
+<td>la réponse active est le premier acte réflexe d’une procédure</td>
+</tr>
+<tr>
+<td>Une couverture réglementaire affichée</td>
+<td>l’alerte porte les étiquettes RGPD, NIST 800-53 et PCI DSS</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Le lien avec Santélia est immédiat.</strong> Le client a
+connu six heures de blocage. Une attaque par force brute sur un serveur
+de clinique serait ici bloquée en quelques secondes, sans attendre qu’un
+technicien prenne la main. Et le retour automatique évite qu’une mesure
+de protection ne devienne elle-même une panne.</p>
+<hr />
+<h2 id="annexe-a-relevés-bruts">Annexe A — Relevés bruts</h2>
+<h3 id="a.1-configuration-de-la-surveillance">A.1 Configuration de la
+surveillance</h3>
+<pre><code>Monitoring path: &#39;/srv/santelia/dossiers&#39;, with options &#39;size | permissions | owner |
+group | mtime | inode | hash_md5 | hash_sha1 | hash_sha256 | report_changes | realtime&#39;
+Directory set for real time monitoring: &#39;/srv/santelia/dossiers&#39;</code></pre>
+<h3 id="a.2-configuration-de-la-réponse-active">A.2 Configuration de la
+réponse active</h3>
+<pre><code>&lt;active-response&gt;
+  &lt;disabled&gt;no&lt;/disabled&gt;
+  &lt;command&gt;firewall-drop&lt;/command&gt;
+  &lt;location&gt;local&lt;/location&gt;
+  &lt;rules_id&gt;5763&lt;/rules_id&gt;
+  &lt;timeout&gt;180&lt;/timeout&gt;
+&lt;/active-response&gt;</code></pre>
+<h3 id="a.3-alertes-de-surveillance-de-fichiers">A.3 Alertes de
+surveillance de fichiers</h3>
+<pre><code>14:41:51  rule 550  Integrity checksum changed.           level 7
+14:41:54  rule 554  File added to the system.             level 5
+14:41:57  rule 553  File deleted.                         level 7</code></pre>
+<p>Contenu du champ <code>syscheck.diff</code> de l’alerte 550 :</p>
+<pre><code>1c1
+&lt; acces_admin=192.168.1.1
+---
+&gt; acces_admin=192.168.1.50</code></pre>
+<h3 id="a.4-journal-de-réponse-active">A.4 Journal de réponse
+active</h3>
+<pre><code>15:12:26  firewall-drop: Starting
+15:12:26  ... &quot;command&quot;:&quot;add&quot; ... &quot;id&quot;:&quot;5763&quot; ... &quot;srcip&quot;:&quot;192.168.1.245&quot;
+15:12:26  firewall-drop: Ended
+
+15:15:26  firewall-drop: Starting
+15:15:26  ... &quot;command&quot;:&quot;delete&quot; ... &quot;id&quot;:&quot;5763&quot;
+15:15:26  firewall-drop: Ended</code></pre>
+<hr />
+<p><em>Documentation technique — brique 03, réaction
+automatique.</em></p></article>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p>Sant&eacute;lia &middot; documentation technique &middot; 07/12/2026</p>
+      </div>
+    </footer>
+  </body>
+</html>
