@@ -40,6 +40,17 @@ Déclarés explicitement, puisque la recette doit démontrer la conformité de f
 
 **Pourquoi le votant n'a pas la même mémoire.** `pve-a` et `pve-b` hébergent les machines virtuelles : ils disposent de 6 Gio. `pve-c` ne fait que voter au quorum et ne lance aucune machine, 4 Gio suffisent. Les trois nœuds restent identiques en processeurs, en disque et en configuration, seule la mémoire diffère.
 
+<figure>
+  <img src="figures/fig-04-datacenter-resume.png"
+       alt="Vue d'ensemble du datacenter : trois nœuds et la machine critique" />
+  <figcaption>
+    Les trois nœuds du cluster, deux processeurs chacun, et la machine critique
+    <code>srv-dpi-santelia</code> sous le VMID 100. L'entrepôt <code>pbs-santelia</code>
+    est raccordé sur les trois nœuds.
+  </figcaption>
+</figure>
+
+
 ### Trois nœuds plutôt que deux
 
 | | ✅ **Trois nœuds — retenu** | ❌ Deux nœuds |
@@ -85,6 +96,16 @@ Les disques des nœuds vivent dans le **thin pool** : un disque de 24 Gio annonc
 **Chaque nœud est installé en ZFS sur disque unique.** Ce choix ne vise pas la redondance mais le **nom du pool** : Proxmox nomme son pool système de façon identique partout, ce qui rend la **réplication native entre nœuds** possible. C'est ce mécanisme qui permet à une VM de redémarrer sur un nœud survivant.
 
 Capacité utile constatée : environ **20,8 Gio** sur 24, ZFS réservant près de 13 % pour ses métadonnées.
+
+<figure>
+  <img src="figures/fig-07-vue-pools-noeuds.png"
+       alt="Pools ZFS des trois nœuds" />
+  <figcaption>
+    Le pool système porte <strong>le même nom sur les trois nœuds</strong> : c'est la
+    condition technique de la réplication native, pas une recherche de redondance.
+  </figcaption>
+</figure>
+
 
 ---
 
@@ -218,6 +239,25 @@ Correction : la ligne de résolution doit associer **la bonne adresse** au **nom
 | Unicité des identifiants machine | trois valeurs distinctes |
 
 > Le contrôle des **anneaux Corosync** est le plus souvent négligé. Il révèle les clusters qui fonctionnent en apparence et perdent leur quorum sans explication au bout de quelques semaines. À systématiser après toute opération.
+
+<figure>
+  <img src="figures/fig-05-datacenter-ha.png"
+       alt="Ressource critique déclarée dans le gestionnaire de disponibilité" />
+  <figcaption>
+    La machine critique rattachée au groupe <code>santelia-ha</code>, qui restreint les
+    nœuds d'accueil possibles et fixe leur ordre de préférence.
+  </figcaption>
+</figure>
+
+<figure>
+  <img src="figures/fig-06-datacenter-replication.png"
+       alt="Tâche de réplication entre nœuds" />
+  <figcaption>
+    La réplication des volumes toutes les quinze minutes, de <code>pve-a</code> vers
+    <code>pve-b</code>. C'est ce volume qui permet le redémarrage sur un nœud survivant.
+  </figcaption>
+</figure>
+
 
 ---
 

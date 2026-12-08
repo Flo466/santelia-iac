@@ -128,6 +128,15 @@ virtuelles : ils disposent de 6 Gio. <code>pve-c</code> ne fait que
 voter au quorum et ne lance aucune machine, 4 Gio suffisent. Les trois
 nœuds restent identiques en processeurs, en disque et en configuration,
 seule la mémoire diffère.</p>
+<figure>
+<img src="figures/fig-04-datacenter-resume.png"
+       alt="Vue d'ensemble du datacenter : trois nœuds et la machine critique" />
+<figcaption>
+Les trois nœuds du cluster, deux processeurs chacun, et la machine
+critique <code>srv-dpi-santelia</code> sous le VMID 100. L’entrepôt
+<code>pbs-santelia</code> est raccordé sur les trois nœuds.
+</figcaption>
+</figure>
 <h3 id="trois-nœuds-plutôt-que-deux">Trois nœuds plutôt que deux</h3>
 <table>
 <colgroup>
@@ -271,6 +280,15 @@ la <strong>réplication native entre nœuds</strong> possible. C’est ce
 mécanisme qui permet à une VM de redémarrer sur un nœud survivant.</p>
 <p>Capacité utile constatée : environ <strong>20,8 Gio</strong> sur 24,
 ZFS réservant près de 13 % pour ses métadonnées.</p>
+<figure>
+<img src="figures/fig-07-vue-pools-noeuds.png"
+       alt="Pools ZFS des trois nœuds" />
+<figcaption>
+Le pool système porte <strong>le même nom sur les trois nœuds</strong> :
+c’est la condition technique de la réplication native, pas une recherche
+de redondance.
+</figcaption>
+</figure>
 <hr />
 <h2 id="réseau">6. Réseau</h2>
 <table>
@@ -662,6 +680,24 @@ négligé. Il révèle les clusters qui fonctionnent en apparence et perdent
 leur quorum sans explication au bout de quelques semaines. À
 systématiser après toute opération.</p>
 </blockquote>
+<figure>
+<img src="figures/fig-05-datacenter-ha.png"
+       alt="Ressource critique déclarée dans le gestionnaire de disponibilité" />
+<figcaption>
+La machine critique rattachée au groupe <code>santelia-ha</code>, qui
+restreint les nœuds d’accueil possibles et fixe leur ordre de
+préférence.
+</figcaption>
+</figure>
+<figure>
+<img src="figures/fig-06-datacenter-replication.png"
+       alt="Tâche de réplication entre nœuds" />
+<figcaption>
+La réplication des volumes toutes les quinze minutes, de
+<code>pve-a</code> vers <code>pve-b</code>. C’est ce volume qui permet
+le redémarrage sur un nœud survivant.
+</figcaption>
+</figure>
 <hr />
 <h2 id="état">11. État</h2>
 <table>
