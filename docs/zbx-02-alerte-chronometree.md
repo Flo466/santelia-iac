@@ -29,7 +29,7 @@ Il répond à l'exigence de recette de la brique 03 : **vérifier la remontée e
 | Modèle appliqué | `Linux by Zabbix agent` |
 | État | Actif, availability **verte** |
 
-**La cible n'est pas choisie au hasard.** C'est la machine critique du scénario Santélia, celle qui porte le plan de reprise et dont la bascule a été mesurée à 2 min 24 s. Superviser cette machine, c'est superviser ce que le dossier promet de rendre disponible.
+**La cible n'est pas choisie au hasard.** C'est la VM critique du scénario Santélia, celle qui porte le plan de reprise et dont la bascule a été mesurée à 2 min 24 s. Superviser cette VM, c'est superviser ce que le dossier promet de rendre disponible.
 
 **Ce que la capture montre aussi.** La ligne `Zabbix server`, juste en dessous, reste en échec : aucun agent n'est installé sur le serveur lui-même. Le superviseur ne surveille pas son propre socle, et cette ligne rouge le signale en permanence.
 
@@ -162,7 +162,7 @@ Le service a été arrêté, puis relancé, en relevant l'heure à chaque comman
 | --- | --- |
 | La preuve de recette de la brique 03 | Une alerte réellement provoquée, horodatée, avec son délai de détection et de résolution |
 | Une mesure explicable | Le délai est borné par l'intervalle choisi, et cette relation est démontrée plutôt que supposée |
-| Un actif réellement supervisé | La machine critique du scénario, pas un serveur de démonstration |
+| Un actif réellement supervisé | La VM critique du scénario, pas un serveur de démonstration |
 | La distinction détecter et rétablir | Zabbix détecte en 5 s ; le gestionnaire de disponibilité rétablit en 2 min 24 s. Deux mécanismes, deux échelles |
 
 **La comparaison des deux briques est l'argument le plus fort.** La haute disponibilité rétablit le service en deux minutes vingt-quatre. La supervision signale la panne en cinq secondes. Le service est donc signalé avant d'être rétabli, et l'exploitant dispose de deux minutes pour décider s'il intervient ou s'il laisse le gestionnaire faire son travail. Sans la supervision, ces deux minutes sont du silence.

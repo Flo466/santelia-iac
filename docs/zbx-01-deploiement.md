@@ -15,11 +15,11 @@ Répond à l'exigence n° 4 du cahier des charges, priorité **Should** : superv
 
 ## 2. Où la plateforme est installée, et pourquoi
 
-| Emplacement possible | Écarté parce que |
-| --- | --- |
-| Sur l'hôte Proxmox | Il supervise le cluster qu'il héberge : si l'hôte tombe, la supervision tombe avec lui |
-| Dans un nœud du cluster | Même défaut, à l'échelle du nœud |
-| **Sur `srv-debian`, machine physique distincte** | **Retenu** |
+| | Emplacement | Pourquoi |
+| --- | --- | --- |
+| ❌ | Sur l'hôte Proxmox | Il supervise le cluster qu'il héberge : si l'hôte tombe, la supervision tombe avec lui |
+| ❌ | Dans un nœud du cluster | Même défaut, à l'échelle du nœud |
+| ✅ | **Sur `srv-debian`, machine physique distincte** | **Retenu** : un châssis distinct de celui qui porte le cluster |
 
 **Le principe.** Un serveur de supervision installé sur la machine qu'il surveille ne peut pas signaler la panne de cette machine. La plateforme vit donc sur un châssis distinct de celui qui porte le cluster.
 
@@ -46,10 +46,10 @@ Le disque de sauvegarde n'est pas touché : il porte la copie secondaire de la b
 
 ## 4. Pourquoi des conteneurs
 
-| Approche | Ce qu'elle impose |
-| --- | --- |
-| Paquets natifs | Installation système, dépendances PHP et PostgreSQL gérées à la main, mise à jour qui touche l'hôte |
-| **Conteneurs** | **Environnement isolé, reproductible, supprimable sans trace** |
+| | Approche | Ce qu'elle impose |
+| --- | --- | --- |
+| ❌ | Paquets natifs | Installation système, dépendances PHP et PostgreSQL gérées à la main, mise à jour qui touche l'hôte |
+| ✅ | **Conteneurs** | **Retenu** : environnement isolé, reproductible, supprimable sans trace |
 
 Trois raisons concrètes de choisir les conteneurs sur cette machine :
 

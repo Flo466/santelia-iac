@@ -134,7 +134,7 @@ La construction a été menée sous le nom `vm-test-ha`, pour valider le mécani
 
 | Élément | État |
 | --- | --- |
-| Nom de la machine | `srv-dpi-santelia` |
+| Nom de la VM | `srv-dpi-santelia` |
 | Mémoire | 2 Gio, plus 2 Gio de mémoire d'échange |
 | Clés d'hôte et identifiant machine | régénérés |
 | Groupe de disponibilité, réplication, sauvegarde | **aucune reconfiguration**, ils s'appuient sur l'identifiant |

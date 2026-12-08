@@ -23,7 +23,7 @@ L'auditeur est **propriétaire et administrateur** du réseau audité. Aucune ci
 
 | Hors périmètre | Raison |
 | --- | --- |
-| `srv-dpi-santelia` — 192.168.1.160 | Machine applicative, aucune donnée métier déployée |
+| `srv-dpi-santelia` — 192.168.1.160 | VM applicative, aucune donnée métier déployée |
 | `pbs01` — 192.168.1.161 | Serveur de sauvegarde, à traiter dans une seconde passe |
 | Autres hôtes du segment | Usage domestique, sans lien avec Santélia |
 
@@ -150,7 +150,7 @@ nmap -sn 192.168.1.0/24
 | `pve-a` | 192.168.1.151 | Proxmox Server Solutions | Nœud principal |
 | `pve-b` | 192.168.1.152 | Proxmox Server Solutions | Nœud secondaire |
 | `pve-c` | 192.168.1.153 | Proxmox Server Solutions | Votant de quorum |
-| `srv-dpi-santelia` | 192.168.1.160 | Proxmox Server Solutions | Machine applicative |
+| `srv-dpi-santelia` | 192.168.1.160 | Proxmox Server Solutions | VM applicative |
 | `pbs01` | 192.168.1.161 | Proxmox Server Solutions | Sauvegarde primaire |
 | `srv-debian` | 192.168.1.125 | Dell | Sauvegarde secondaire |
 | `kali-audit` | 192.168.1.245 | — | Station d'audit |
@@ -171,7 +171,7 @@ Trois choses, sans aucun privilège et sans déclencher d'alerte :
 
 | Machine | IP | Ports ouverts | Service / version | Rôle pour Santélia |
 | --- | --- | --- | --- | --- |
-| `pve-a` | 192.168.1.151 | 22, 111, 3128, 8006 | OpenSSH 9.2p1 Debian 12 · rpcbind 2-4 · proxy SPICE · interface web | Nœud principal, héberge la machine critique |
+| `pve-a` | 192.168.1.151 | 22, 111, 3128, 8006 | OpenSSH 9.2p1 Debian 12 · rpcbind 2-4 · proxy SPICE · interface web | Nœud principal, héberge la VM critique |
 | `pve-b` | 192.168.1.152 | 22, 111, 3128, 8006 | identique | Nœud secondaire, cible de réplication |
 | `pve-c` | 192.168.1.153 | 22, 111, 3128, 8006 | identique | Votant de quorum |
 

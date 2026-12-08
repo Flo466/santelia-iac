@@ -581,7 +581,7 @@ pvesr run --id 100-0
 
 ---
 
-## A.9 Passage en production et renommage de la machine critique
+## A.9 Passage en production et renommage de la VM critique
 
 La recette de disponibilité a été menée sur une machine volontairement minimale, afin de valider
 le mécanisme sans introduire d'autres variables. Le principe retenu est celui du **remplacement

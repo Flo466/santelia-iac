@@ -14,7 +14,7 @@
       <div class="wrap">
         <p class="eyebrow">Sant&eacute;lia &middot; dossier technique</p>
         <h1>Santélia — Configuration des trois nœuds Proxmox</h1>
-        <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 07/12/2026</p>
+        <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 08/12/2026</p>
       </div>
     </header>
     <main class="wrap" id="contenu">
@@ -132,8 +132,8 @@ tolérance de panne</td>
 <thead>
 <tr>
 <th></th>
-<th>Trois nœuds</th>
-<th>Deux nœuds</th>
+<th>✅ <strong>Trois nœuds — retenu</strong></th>
+<th>❌ Deux nœuds</th>
 </tr>
 </thead>
 <tbody>
@@ -697,144 +697,11 @@ systématiser après toute opération.</p>
 </tbody>
 </table>
 <hr />
-<h2 id="recette">12. Recette</h2>
-<table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr>
-<th>Brique</th>
-<th>Test</th>
-<th>Résultat attendu</th>
-<th>Preuve exigée</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td><strong>HA / Proxmox VE</strong></td>
-<td>simuler l’indisponibilité d’un nœud hébergeant une VM critique</td>
-<td>service disponible ou rétabli dans le délai cible</td>
-<td><strong>compte rendu + horodatage</strong></td>
-</tr>
-<tr>
-<td><strong>Sauvegarde / PBS</strong></td>
-<td>lancer une sauvegarde puis tester une restauration</td>
-<td>sauvegarde exploitable, restauration réussie</td>
-<td><strong>journal + preuve de restauration</strong></td>
-</tr>
-<tr>
-<td><strong>Supervision / Zabbix</strong></td>
-<td>vérifier la remontée et déclencher une alerte</td>
-<td>30 postes visibles, alerte remontée</td>
-<td><strong>capture ou export + journal</strong></td>
-</tr>
-<tr>
-<td><strong>IaC / Ansible</strong></td>
-<td>déployer une machine de test, puis rejouer le playbook</td>
-<td>configuration identique, sans action manuelle</td>
-<td><strong>playbook + sortie + état final</strong></td>
-</tr>
-</tbody>
-</table>
-<p>La recette vérifie chaque brique <strong>séparément puis
-conjointement</strong>, sur l’<strong>environnement de validation avant
-la mise en production</strong>.</p>
-<h3 id="indicateurs-proposés">Indicateurs proposés</h3>
-<p>La perte maximale est scindée en deux : la réplication couvre la
-panne matérielle, la sauvegarde couvre le retour à un état antérieur. Un
-chiffre unique ne peut pas décrire les deux risques.</p>
-<table>
-<colgroup>
-<col style="width: 33%" />
-<col style="width: 33%" />
-<col style="width: 33%" />
-</colgroup>
-<thead>
-<tr>
-<th>Domaine</th>
-<th>Indicateur</th>
-<th>Cible proposée</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>Disponibilité</td>
-<td>Perte en cas de panne matérielle d’un nœud</td>
-<td>&lt; 15 min, portée par la réplication</td>
-</tr>
-<tr>
-<td>Sauvegarde</td>
-<td>Perte de récupération en cas de sinistre logique</td>
-<td>&lt; 12 h 30, portée par la sauvegarde et sa copie</td>
-</tr>
-<tr>
-<td>Sauvegarde</td>
-<td>Temps de restauration d’une VM critique</td>
-<td>&lt; 30 min</td>
-</tr>
-<tr>
-<td>Ansible</td>
-<td>Temps de déploiement ou de reconfiguration</td>
-<td>&lt; 15 min</td>
-</tr>
-<tr>
-<td>Zabbix</td>
-<td>Réactivité des alertes vers la DSI</td>
-<td>&lt; 2 min</td>
-</tr>
-</tbody>
-</table>
-<hr />
-<h2 id="exigences-et-priorités">13. Exigences et priorités</h2>
-<table>
-<colgroup>
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-<col style="width: 25%" />
-</colgroup>
-<thead>
-<tr>
-<th>#</th>
-<th>Exigence</th>
-<th>Priorité</th>
-<th>Brique</th>
-</tr>
-</thead>
-<tbody>
-<tr>
-<td>1</td>
-<td>Accès continu au DPI via haute disponibilité des VM</td>
-<td><strong>Must</strong></td>
-<td>Proxmox VE HA</td>
-</tr>
-<tr>
-<td>2</td>
-<td>Sauvegarde 3-2-1 et restauration</td>
-<td><strong>Must</strong></td>
-<td>PBS et copie secondaire</td>
-</tr>
-<tr>
-<td>3</td>
-<td>Automatisation des serveurs et applications</td>
-<td><strong>Must</strong></td>
-<td>Ansible et playbooks</td>
-</tr>
-<tr>
-<td>4</td>
-<td>Supervision centralisée des 30 postes</td>
-<td>Should</td>
-<td>Zabbix</td>
-</tr>
-</tbody>
-</table>
-<p>Les exigences <strong>Must</strong> sont traitées en priorité, en
-vérifiant que les options retenues restent compatibles avec l’enveloppe
-de 15 000 €.</p>
+<h2 id="recette-et-exigences">12. Recette et exigences</h2>
+<p>La recette des quatre briques, les indicateurs cibles et les
+exigences du cahier des charges sont décrits dans le <a
+href="cdc-santelia.html">cahier des charges</a>. Ce document ne couvre
+que la configuration du cluster.</p>
 <hr />
 <p><em>Les identifiants techniques détaillés — adressage complet,
 empreintes, identifiants machine — sont conservés dans une annexe
@@ -844,7 +711,7 @@ interne non jointe.</em></p>
     </main>
     <footer>
       <div class="wrap">
-        <p>Sant&eacute;lia &middot; documentation technique &middot; 07/12/2026</p>
+        <p>Sant&eacute;lia &middot; documentation technique &middot; 08/12/2026</p>
       </div>
     </footer>
   </body>

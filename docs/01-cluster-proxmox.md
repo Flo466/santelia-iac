@@ -40,7 +40,7 @@ Déclarés explicitement, puisque la recette doit démontrer la conformité de f
 
 ### Trois nœuds plutôt que deux
 
-| | Trois nœuds | Deux nœuds |
+| | ✅ **Trois nœuds — retenu** | ❌ Deux nœuds |
 | --- | --- | --- |
 | Majorité stricte | **2 sur 3**, atteignable sans rien ajouter | 2 sur 2, aucune perte tolérée |
 | Dispositif externe de vote | **Aucun** | QDevice obligatoire |
@@ -232,41 +232,11 @@ Correction : la ligne de résolution doit associer **la bonne adresse** au **nom
 
 ---
 
-## 12. Recette
+## 12. Recette et exigences
 
-| Brique | Test | Résultat attendu | Preuve exigée |
-| --- | --- | --- | --- |
-| **HA / Proxmox VE** | simuler l'indisponibilité d'un nœud hébergeant une VM critique | service disponible ou rétabli dans le délai cible | **compte rendu + horodatage** |
-| **Sauvegarde / PBS** | lancer une sauvegarde puis tester une restauration | sauvegarde exploitable, restauration réussie | **journal + preuve de restauration** |
-| **Supervision / Zabbix** | vérifier la remontée et déclencher une alerte | 30 postes visibles, alerte remontée | **capture ou export + journal** |
-| **IaC / Ansible** | déployer une machine de test, puis rejouer le playbook | configuration identique, sans action manuelle | **playbook + sortie + état final** |
-
-La recette vérifie chaque brique **séparément puis conjointement**, sur l'**environnement de validation avant la mise en production**.
-
-### Indicateurs proposés
-
-La perte maximale est scindée en deux : la réplication couvre la panne matérielle, la sauvegarde couvre le retour à un état antérieur. Un chiffre unique ne peut pas décrire les deux risques.
-
-| Domaine | Indicateur | Cible proposée |
-| --- | --- | --- |
-| Disponibilité | Perte en cas de panne matérielle d'un nœud | < 15 min, portée par la réplication |
-| Sauvegarde | Perte de récupération en cas de sinistre logique | < 12 h 30, portée par la sauvegarde et sa copie |
-| Sauvegarde | Temps de restauration d'une VM critique | < 30 min |
-| Ansible | Temps de déploiement ou de reconfiguration | < 15 min |
-| Zabbix | Réactivité des alertes vers la DSI | < 2 min |
-
----
-
-## 13. Exigences et priorités
-
-| # | Exigence | Priorité | Brique |
-| --- | --- | --- | --- |
-| 1 | Accès continu au DPI via haute disponibilité des VM | **Must** | Proxmox VE HA |
-| 2 | Sauvegarde 3-2-1 et restauration | **Must** | PBS et copie secondaire |
-| 3 | Automatisation des serveurs et applications | **Must** | Ansible et playbooks |
-| 4 | Supervision centralisée des 30 postes | Should | Zabbix |
-
-Les exigences **Must** sont traitées en priorité, en vérifiant que les options retenues restent compatibles avec l'enveloppe de 15 000 €.
+La recette des quatre briques, les indicateurs cibles et les exigences du cahier des charges
+sont décrits dans le [cahier des charges](cdc-santelia.html). Ce document ne couvre que la
+configuration du cluster.
 
 ---
 

@@ -14,7 +14,7 @@
       <div class="wrap">
         <p class="eyebrow">Sant&eacute;lia &middot; dossier technique</p>
         <h1>Santélia — Supervision : déploiement de la plateforme</h1>
-        <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 07/12/2026</p>
+        <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 08/12/2026</p>
       </div>
     </header>
     <main class="wrap" id="contenu">
@@ -35,29 +35,35 @@ remontée d’alerte.</p>
 est installée, et pourquoi</h2>
 <table>
 <colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
 </colgroup>
 <thead>
 <tr>
-<th>Emplacement possible</th>
-<th>Écarté parce que</th>
+<th></th>
+<th>Emplacement</th>
+<th>Pourquoi</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td>❌</td>
 <td>Sur l’hôte Proxmox</td>
 <td>Il supervise le cluster qu’il héberge : si l’hôte tombe, la
 supervision tombe avec lui</td>
 </tr>
 <tr>
+<td>❌</td>
 <td>Dans un nœud du cluster</td>
 <td>Même défaut, à l’échelle du nœud</td>
 </tr>
 <tr>
+<td>✅</td>
 <td><strong>Sur <code>srv-debian</code>, machine physique
 distincte</strong></td>
-<td><strong>Retenu</strong></td>
+<td><strong>Retenu</strong> : un châssis distinct de celui qui porte le
+cluster</td>
 </tr>
 </tbody>
 </table>
@@ -119,25 +125,29 @@ secondaire de la brique 02.</p>
 <h2 id="pourquoi-des-conteneurs">4. Pourquoi des conteneurs</h2>
 <table>
 <colgroup>
-<col style="width: 50%" />
-<col style="width: 50%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
 </colgroup>
 <thead>
 <tr>
+<th></th>
 <th>Approche</th>
 <th>Ce qu’elle impose</th>
 </tr>
 </thead>
 <tbody>
 <tr>
+<td>❌</td>
 <td>Paquets natifs</td>
 <td>Installation système, dépendances PHP et PostgreSQL gérées à la
 main, mise à jour qui touche l’hôte</td>
 </tr>
 <tr>
+<td>✅</td>
 <td><strong>Conteneurs</strong></td>
-<td><strong>Environnement isolé, reproductible, supprimable sans
-trace</strong></td>
+<td><strong>Retenu</strong> : environnement isolé, reproductible,
+supprimable sans trace</td>
 </tr>
 </tbody>
 </table>
@@ -613,7 +623,7 @@ raccorder.</em></p></article>
     </main>
     <footer>
       <div class="wrap">
-        <p>Sant&eacute;lia &middot; documentation technique &middot; 07/12/2026</p>
+        <p>Sant&eacute;lia &middot; documentation technique &middot; 08/12/2026</p>
       </div>
     </footer>
   </body>
