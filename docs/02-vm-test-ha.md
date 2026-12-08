@@ -15,7 +15,7 @@ Une machine virtuelle minimale, apte à servir d'objet de test à la haute dispo
 
 ## 2. Image cloud plutôt qu'installation
 
-| | Image d'installation | Image cloud |
+| | ❌ Image d'installation | ✅ **Image cloud — retenu** |
 | --- | --- | --- |
 | Nature | Support d'installation | Disque système **déjà installé** |
 | Format | `.iso` | `.qcow2` |

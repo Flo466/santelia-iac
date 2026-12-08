@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#f1efe4" />
     <meta
       name="description"
-      content="Documentation technique du projet Santélia : cluster Proxmox VE en haute disponibilité, sauvegarde et restauration, supervision et automatisation."
+      content="Documentation technique du projet Santélia : cluster Proxmox VE en haute disponibilité, sauvegarde et restauration, supervision Zabbix et Wazuh, audit de sécurité et automatisation."
     />
     <title>Santélia — Documentation technique</title>
     <link rel="stylesheet" href="style.css" />
@@ -23,27 +23,55 @@
         </p>
         <h1>Infrastructure virtualisée et haute disponibilité</h1>
         <p class="lede">
-          Quatre briques, quatre cibles de recette. Chaque brique est décrite,
-          mise en œuvre, puis vérifiée par un test mesuré. Ce qui n'est pas
-          encore fait est annoncé comme tel.
+          Quatre briques, quatre cibles de recette, sur une maquette de
+          validation construite avant toute mise en production. Chaque brique
+          est décrite, mise en œuvre, puis vérifiée par un test mesuré. Ce qui
+          n'est pas encore fait est annoncé comme tel.
         </p>
         <p class="stamp">
-          Documentation technique &nbsp;&middot;&nbsp; 27 novembre 2026
+          Documentation technique &nbsp;&middot;&nbsp; 8 décembre 2026
         </p>
       </div>
     </header>
 
     <main class="wrap" id="contenu">
       <blockquote>
-        <p><strong>Contexte</strong></p>
+        <p><strong>Le mandat</strong></p>
         <p>
-          Le service critique doit rester accessible même si un serveur
-          défaille, les données doivent pouvoir être restaurées, les équipements
-          doivent être supervisés et les configurations doivent être
-          reproductibles. La recette ne juge pas l'installation, mais la
-          capacité à <strong>démontrer</strong> chaque propriété par un
-          test&nbsp;: provoquer la panne et chronométrer la reprise, restaurer
-          une sauvegarde, déclencher une alerte, rejouer un déploiement.
+          Une clinique de 30 postes gère ses rendez-vous et ses dossiers
+          patients dans un dossier patient informatisé. En novembre, une panne
+          de serveur a bloqué le service <strong>six heures</strong>&nbsp;: plus
+          d'accès aux dossiers, plus de prise de rendez-vous, téléphone saturé.
+        </p>
+        <p>
+          La direction demande une infrastructure qui tienne. Quatre
+          briques&nbsp;: haute disponibilité, sauvegarde, supervision,
+          automatisation. Un budget de 15 000 €, un délai de deux à trois mois.
+        </p>
+        <p>
+          <strong>J'ai été mandaté pour construire la maquette de validation,
+          avant toute mise en production.</strong> Chaque propriété doit être
+          démontrée par un test mesuré, sur un environnement représentatif,
+          avant un déploiement chez le client.
+        </p>
+        <p>
+          La maquette repose sur <strong>deux machines physiques
+          distinctes</strong>. La première porte le cluster Proxmox et ses trois
+          nœuds. La seconde, hors du cluster, porte la copie secondaire des
+          sauvegardes et la supervision&nbsp;: un serveur installé sur ce qu'il
+          surveille ne peut pas signaler la panne de ce qu'il surveille.
+        </p>
+        <p>
+          Restent trois économies, assumées et documentées&nbsp;: les trois
+          nœuds du cluster vivent sur un seul châssis, le stockage n'est pas
+          redondé, le pare-feu Proxmox n'est pas activé. Ce qui est livré est
+          mesuré, ce qui ne l'est pas est annoncé comme tel.
+        </p>
+        <p>
+          <em>Santélia est une société fictive, construite pour ce cas d'étude.
+          L'infrastructure, les incidents provoqués et les mesures publiées sur
+          ce site sont, eux, réels&nbsp;: ils ont été obtenus sur un laboratoire
+          personnel, sur les machines décrites dans chaque document.</em>
         </p>
       </blockquote>
 
@@ -171,7 +199,11 @@
           <span class="card__icon" aria-hidden="true">🛰️</span>
           <span class="card__tag">03 / Supervision</span>
           <h3>Supervision centralisée et remontée d'alerte</h3>
-          <p>Les équipements visibles depuis un point unique, hors de l'infrastructure supervisée.</p>
+          <p>
+            Zabbix surveille les métriques, Wazuh détecte les intrusions et
+            bloque. Les deux plateformes vivent hors de l'infrastructure
+            supervisée.
+          </p>
           <div class="req">
             <b>Test</b>
             <span>Vérifier la remontée et déclencher une alerte.</span>
@@ -180,7 +212,15 @@
             <b>Preuve</b>
             <span>Export de la console et journal d'alerte.</span>
           </div>
+          <div class="req">
+            <b>Détection &middot; réaction</b>
+            <span
+              >Alerte levée en <strong>5 s</strong>, blocage automatique de
+              l'attaquant pendant <strong>180 s</strong>.</span
+            >
+          </div>
           <div class="card__foot">
+            Consulter <span aria-hidden="true">&rarr;</span>
             <span class="status status--ok">Livré</span>
           </div>
         </a>
@@ -276,7 +316,7 @@
     <footer>
       <div class="wrap">
         <p>
-          Santélia &middot; documentation technique &middot; 27 novembre 2026
+          Santélia &middot; documentation technique &middot; 8 décembre 2026
         </p>
       </div>
     </footer>
