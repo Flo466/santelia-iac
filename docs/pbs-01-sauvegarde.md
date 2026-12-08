@@ -29,6 +29,17 @@
 
 ---
 
+
+<figure>
+  <img src="figures/fig-08-pbs01-dashboard.png" alt="Tableau de bord du serveur de sauvegarde primaire" />
+  <figcaption>Le serveur de sauvegarde primaire&nbsp;: usage matériel, activité récente et version en service.</figcaption>
+</figure>
+
+<figure>
+  <img src="figures/fig-11-pbs01-summary.png" alt="Résumé de l'entrepôt primaire" />
+  <figcaption>Le résumé de l'entrepôt primaire&nbsp;: occupation réelle et statistiques d'utilisation.</figcaption>
+</figure>
+
 ## 2. Stratégie 3-2-1
 
 | Copie | Support | État |
@@ -89,6 +100,12 @@
 
 ---
 
+
+<figure>
+  <img src="figures/fig-10-pbs01-access-control.png" alt="Comptes et rôles déclarés sur le serveur primaire" />
+  <figcaption>Les comptes déclarés sur le serveur primaire et le rôle attaché à chacun. Aucun ne dispose d'un droit d'administration.</figcaption>
+</figure>
+
 ## 4. Points de vigilance
 
 | # | Point | Mesure appliquée |
@@ -129,6 +146,12 @@
 La rétention est portée par la tâche planifiée. L'espace n'est réellement libéré qu'à l'exécution de la collecte des blocs orphelins, tâche distincte et planifiée séparément.
 
 ---
+
+
+<figure>
+  <img src="figures/fig-09-pbs01-content.png" alt="Contenu de l'entrepôt primaire" />
+  <figcaption>Le contenu de l'entrepôt primaire&nbsp;: les points de restauration de la machine critique et leur horodatage.</figcaption>
+</figure>
 
 ## 6. Renvois
 

@@ -292,6 +292,12 @@ inchangée confirme que la protection appliquée a tenu, et que la machine reste
 
 ---
 
+
+<figure>
+  <img src="figures/fig-12-pbs02-tableau-de-bord.png" alt="Tableau de bord du serveur secondaire" />
+  <figcaption>Le serveur secondaire, sur une machine physique distincte. C'est la vue qui atteste que la troisième copie ne vit pas sur le même hôte que les deux premières.</figcaption>
+</figure>
+
 ## A.11 Entrepôt de la copie — sur le serveur secondaire
 
 L'entrepôt de la copie est posé dans un sous-répertoire, jamais à la racine : il cohabite sur le
@@ -336,6 +342,12 @@ La création affiche une progression d'amorçage de la structure de blocs, puis 
 `TASK OK`. L'entrepôt est dédupliqué par blocs, comme celui du serveur primaire.
 
 ---
+
+
+<figure>
+  <img src="figures/fig-13-pbs02-entrepot-copie.png" alt="Contenu de l'entrepôt de la copie" />
+  <figcaption>Le contenu de l'entrepôt de la copie&nbsp;: l'archive reçue du serveur primaire, distincte de son entrepôt d'origine.</figcaption>
+</figure>
 
 ## A.12 Comptes de service de la synchronisation — deux comptes, deux rôles
 
@@ -508,6 +520,12 @@ synthèse sont reportés en **annexe A.5 et A.6 du document de synthèse**.
 La présente section ne conserve que la mise en place de la tâche et ses contrôles.
 
 ---
+
+
+<figure>
+  <img src="figures/fig-14-pbs02-taches-synchro.png" alt="Tâche de synchronisation" />
+  <figcaption>La tâche de synchronisation. Elle est tirée par le serveur secondaire, qui ne détient aucun droit d'écriture sur le serveur primaire.</figcaption>
+</figure>
 
 ## A.15 Sauvegarde planifiée — sur un nœud du cluster
 
