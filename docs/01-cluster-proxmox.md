@@ -34,9 +34,11 @@ Déclarés explicitement, puisque la recette doit démontrer la conformité de f
 
 | Nœud | Rôle | vCPU | RAM | Disque |
 | --- | --- | --- | --- | --- |
-| `pve-a` | Nœud principal | 2 | 4 Gio | 24 Gio |
-| `pve-b` | Nœud secondaire | 2 | 4 Gio | 24 Gio |
+| `pve-a` | Nœud principal | 2 | **6 Gio** | 24 Gio |
+| `pve-b` | Nœud secondaire | 2 | **6 Gio** | 24 Gio |
 | `pve-c` | Votant de quorum | 2 | 4 Gio | 24 Gio |
+
+**Pourquoi le votant n'a pas la même mémoire.** `pve-a` et `pve-b` hébergent les machines virtuelles : ils disposent de 6 Gio. `pve-c` ne fait que voter au quorum et ne lance aucune machine, 4 Gio suffisent. Les trois nœuds restent identiques en processeurs, en disque et en configuration, seule la mémoire diffère.
 
 ### Trois nœuds plutôt que deux
 
@@ -65,7 +67,7 @@ Un processeur identique autorise l'exposition du **type CPU natif** et supprime 
 | Récupération des blocs libérés | **Activée** | Le stockage thin récupère les blocs libérés |
 | Démarrage automatique | **Activé** | Les nœuds reviennent après redémarrage de l'hôte |
 | Cartes réseau | Deux | Une administration, une service |
-| Plafond du cache ZFS | **512 Mio** par nœud | Par défaut ZFS prend la moitié de la RAM, soit la saturation à trois nœuds de 4 Gio |
+| Plafond du cache ZFS | **512 Mio** par nœud | Par défaut ZFS prend la moitié de la RAM, soit plus de 8 Gio à répartir sur trois nœuds de 4 à 6 Gio |
 
 ---
 

@@ -103,14 +103,14 @@ tolérance de panne</td>
 <td><code>pve-a</code></td>
 <td>Nœud principal</td>
 <td>2</td>
-<td>4 Gio</td>
+<td><strong>6 Gio</strong></td>
 <td>24 Gio</td>
 </tr>
 <tr>
 <td><code>pve-b</code></td>
 <td>Nœud secondaire</td>
 <td>2</td>
-<td>4 Gio</td>
+<td><strong>6 Gio</strong></td>
 <td>24 Gio</td>
 </tr>
 <tr>
@@ -122,6 +122,12 @@ tolérance de panne</td>
 </tr>
 </tbody>
 </table>
+<p><strong>Pourquoi le votant n’a pas la même mémoire.</strong>
+<code>pve-a</code> et <code>pve-b</code> hébergent les machines
+virtuelles : ils disposent de 6 Gio. <code>pve-c</code> ne fait que
+voter au quorum et ne lance aucune machine, 4 Gio suffisent. Les trois
+nœuds restent identiques en processeurs, en disque et en configuration,
+seule la mémoire diffère.</p>
 <h3 id="trois-nœuds-plutôt-que-deux">Trois nœuds plutôt que deux</h3>
 <table>
 <colgroup>
@@ -218,8 +224,8 @@ machines</strong></td>
 <tr>
 <td>Plafond du cache ZFS</td>
 <td><strong>512 Mio</strong> par nœud</td>
-<td>Par défaut ZFS prend la moitié de la RAM, soit la saturation à trois
-nœuds de 4 Gio</td>
+<td>Par défaut ZFS prend la moitié de la RAM, soit plus de 8 Gio à
+répartir sur trois nœuds de 4 à 6 Gio</td>
 </tr>
 </tbody>
 </table>
