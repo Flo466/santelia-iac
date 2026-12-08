@@ -12,3 +12,8 @@ __pycache__/
 
 # Application Web (Node.js / Prettier)
 node_modules/
+
+# sauvegardes locales
+*.bak
+*.orig
+*~
