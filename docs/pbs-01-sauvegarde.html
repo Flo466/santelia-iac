@@ -209,6 +209,14 @@ panne emporte la donnée et sa sauvegarde ensemble.</p>
 </tbody>
 </table>
 <hr />
+<figure>
+<img src="figures/fig-12-pbs02-tableau-de-bord.png" alt="Tableau de bord du serveur secondaire" />
+<figcaption>
+Le serveur secondaire, sur une machine physique distincte. C’est la vue
+qui atteste que la troisième copie ne vit pas sur le même hôte que les
+deux premières.
+</figcaption>
+</figure>
 <h2 id="chaîne-de-copie">3. Chaîne de copie</h2>
 <table>
 <colgroup>
@@ -341,6 +349,20 @@ moment de restaurer.</p>
 <figcaption>
 Les comptes déclarés sur le serveur primaire et le rôle attaché à
 chacun. Aucun ne dispose d’un droit d’administration.
+</figcaption>
+</figure>
+<figure>
+<img src="figures/fig-13-pbs02-entrepot-copie.png" alt="Contenu de l'entrepôt de la copie" />
+<figcaption>
+Le contenu de l’entrepôt de la copie : l’archive reçue du serveur
+primaire, distincte de son entrepôt d’origine.
+</figcaption>
+</figure>
+<figure>
+<img src="figures/fig-14-pbs02-taches-synchro.png" alt="Tâche de synchronisation" />
+<figcaption>
+La tâche de synchronisation. Elle est tirée par le serveur secondaire,
+qui ne détient aucun droit d’écriture sur le serveur primaire.
 </figcaption>
 </figure>
 <h2 id="points-de-vigilance">4. Points de vigilance</h2>

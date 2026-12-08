@@ -66,6 +66,12 @@
 
 ---
 
+
+<figure>
+  <img src="figures/fig-12-pbs02-tableau-de-bord.png" alt="Tableau de bord du serveur secondaire" />
+  <figcaption>Le serveur secondaire, sur une machine physique distincte. C'est la vue qui atteste que la troisième copie ne vit pas sur le même hôte que les deux premières.</figcaption>
+</figure>
+
 ## 3. Chaîne de copie
 
 | Étape | Où | Opération | Relevé |
@@ -104,6 +110,17 @@
 <figure>
   <img src="figures/fig-10-pbs01-access-control.png" alt="Comptes et rôles déclarés sur le serveur primaire" />
   <figcaption>Les comptes déclarés sur le serveur primaire et le rôle attaché à chacun. Aucun ne dispose d'un droit d'administration.</figcaption>
+</figure>
+
+
+<figure>
+  <img src="figures/fig-13-pbs02-entrepot-copie.png" alt="Contenu de l'entrepôt de la copie" />
+  <figcaption>Le contenu de l'entrepôt de la copie&nbsp;: l'archive reçue du serveur primaire, distincte de son entrepôt d'origine.</figcaption>
+</figure>
+
+<figure>
+  <img src="figures/fig-14-pbs02-taches-synchro.png" alt="Tâche de synchronisation" />
+  <figcaption>La tâche de synchronisation. Elle est tirée par le serveur secondaire, qui ne détient aucun droit d'écriture sur le serveur primaire.</figcaption>
 </figure>
 
 ## 4. Points de vigilance
