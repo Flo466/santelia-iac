@@ -72,15 +72,37 @@
 
       <div class="sec-head">
         <h2 class="sec-title" id="documents">Documents de la brique</h2>
-        <p class="sec-hint">4 documents</p>
+        <p class="sec-hint">5 documents</p>
       </div>
 
       <div class="grid">
         <a class="card" href="01-cluster-proxmox.html">
-          <span class="card__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2e6a4f" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3.4" width="7" height="7" rx="1.4"/><rect x="14" y="3.4" width="7" height="7" rx="1.4"/><rect x="8.5" y="13.6" width="7" height="7" rx="1.4"/><path d="M6.5 10.4v3.2h11v-3.2" stroke-linecap="round" opacity=".5"/></svg></span>
+          <span class="card__icon" aria-hidden="true"
+            ><svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#2e6a4f"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="3" y="3.4" width="7" height="7" rx="1.4" />
+              <rect x="14" y="3.4" width="7" height="7" rx="1.4" />
+              <rect x="8.5" y="13.6" width="7" height="7" rx="1.4" />
+              <path
+                d="M6.5 10.4v3.2h11v-3.2"
+                stroke-linecap="round"
+                opacity=".5"
+              /></svg
+          ></span>
           <span class="card__tag">01 / Architecture</span>
           <h3>Configuration des trois nœuds</h3>
-          <p>Quorum à deux votes sur trois, réplication native sur pools de noms identiques.</p>
+          <p>
+            Quorum à deux votes sur trois, réplication native sur pools de noms
+            identiques.
+          </p>
           <div class="pills">
             <span class="pill">Corosync</span>
             <span class="pill">quorum</span>
@@ -94,10 +116,30 @@
         </a>
 
         <a class="card" href="02-vm-test-ha.html">
-          <span class="card__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2e6a4f" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><rect x="2.8" y="4.2" width="18.4" height="12.4" rx="2.2"/><path d="M9 20.4h6M12 16.6v3.8" stroke-linecap="round" opacity=".6"/></svg></span>
+          <span class="card__icon" aria-hidden="true"
+            ><svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#2e6a4f"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <rect x="2.8" y="4.2" width="18.4" height="12.4" rx="2.2" />
+              <path
+                d="M9 20.4h6M12 16.6v3.8"
+                stroke-linecap="round"
+                opacity=".6"
+              /></svg
+          ></span>
           <span class="card__tag">02 / Mise en œuvre</span>
           <h3>VM critique&nbsp;: construction et provisionnement</h3>
-          <p>Image cloud, provisionnement automatique, service témoin. Les pièges d'identité du clonage.</p>
+          <p>
+            Image cloud, provisionnement automatique, service témoin. Les pièges
+            d'identité du clonage.
+          </p>
           <div class="pills">
             <span class="pill">cloud-init</span>
             <span class="pill">clone</span>
@@ -109,10 +151,29 @@
         </a>
 
         <a class="card" href="03-test-recette-HA.html">
-          <span class="card__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2e6a4f" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M9.4 3v6.2L5.2 17.4A2 2 0 0 0 7 20.4h10a2 2 0 0 0 1.8-3L14.6 9.2V3"/><path d="M8.6 3h6.8" stroke-linecap="round"/><path d="M7 14.4h10" stroke-linecap="round" opacity=".5"/></svg></span>
+          <span class="card__icon" aria-hidden="true"
+            ><svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#2e6a4f"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path
+                d="M9.4 3v6.2L5.2 17.4A2 2 0 0 0 7 20.4h10a2 2 0 0 0 1.8-3L14.6 9.2V3"
+              />
+              <path d="M8.6 3h6.8" stroke-linecap="round" />
+              <path d="M7 14.4h10" stroke-linecap="round" opacity=".5" /></svg
+          ></span>
           <span class="card__tag">03 / Recette</span>
           <h3>Simulation de panne de nœud</h3>
-          <p>Panne provoquée, reprise chronométrée, quorum tenu. Preuves brutes en annexe.</p>
+          <p>
+            Panne provoquée, reprise chronométrée, quorum tenu. Preuves brutes
+            en annexe.
+          </p>
           <div class="pills">
             <span class="pill">bascule HA</span>
             <span class="pill">RTO</span>
@@ -126,11 +187,70 @@
           </div>
         </a>
 
+        <a class="card" href="indicateurs-continuite-reprise.html">
+          <span class="card__icon" aria-hidden="true"
+            ><svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#2e6a4f"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 17a8 8 0 1 1 16 0" stroke-linecap="round" />
+              <path d="M12 17l4-5" stroke-linecap="round" />
+              <circle cx="12" cy="17" r="1.3" />
+              <path
+                d="M4 17h1.6M18.4 17H20"
+                stroke-linecap="round"
+                opacity=".5"
+              /></svg
+          ></span>
+          <span class="card__tag">Indicateurs</span>
+          <h3>Continuité et reprise&nbsp;: ce que valent les chiffres</h3>
+          <p>
+            RTO, RPO, RTA, DIMA, PDMA. Ce qui est mesuré, ce qui est calculé, et
+            ce qui n'est pas calculable sur cette maquette.
+          </p>
+          <div class="pills">
+            <span class="pill">RTO</span>
+            <span class="pill">RPO</span>
+            <span class="pill">2 min 24 s</span>
+            <span class="pill">12 h 30</span>
+          </div>
+          <div class="card__foot">
+            Consulter <span aria-hidden="true">&rarr;</span>
+          </div>
+        </a>
+
         <a class="card" href="04-journal-commandes.html">
-          <span class="card__icon" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#2e6a4f" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M5.2 3.2h8.4l5.2 5.2v12.4H5.2z"/><path d="M13.4 3.4v5.2h5.2" opacity=".6"/><path d="M8.4 13h7M8.4 16.4h5" stroke-linecap="round" opacity=".6"/></svg></span>
+          <span class="card__icon" aria-hidden="true"
+            ><svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="#2e6a4f"
+              stroke-width="1.8"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5.2 3.2h8.4l5.2 5.2v12.4H5.2z" />
+              <path d="M13.4 3.4v5.2h5.2" opacity=".6" />
+              <path
+                d="M8.4 13h7M8.4 16.4h5"
+                stroke-linecap="round"
+                opacity=".6"
+              /></svg
+          ></span>
           <span class="card__tag">04 / Exploitation</span>
           <h3>Journal des commandes exécutées</h3>
-          <p>La séquence complète, environnement par environnement, prête à rejouer.</p>
+          <p>
+            La séquence complète, environnement par environnement, prête à
+            rejouer.
+          </p>
           <div class="pills">
             <span class="pill">procédure</span>
             <span class="pill">rejeu</span>
@@ -145,20 +265,20 @@
       <article>
         <h2>Ce que démontre la brique</h2>
         <ul>
-          <li>Trois nœuds&nbsp;: la perte de l'un laisse le service opérationnel</li>
-          <li>Réplication des volumes, pool nommé à l'identique sur chaque nœud</li>
+          <li>
+            Trois nœuds&nbsp;: la perte de l'un laisse le service opérationnel
+          </li>
+          <li>
+            Réplication des volumes, pool nommé à l'identique sur chaque nœud
+          </li>
           <li>Groupe de disponibilité avec priorités de nœuds</li>
-          <li>Bascule provoquée et chronométrée, quorum relevé pendant l'incident</li>
-          <li>Écarts assumés et écrits&nbsp;: sans eux, la recette ne tient pas</li>
+          <li>
+            Bascule provoquée et chronométrée, quorum relevé pendant l'incident
+          </li>
+          <li>
+            Écarts assumés et écrits&nbsp;: sans eux, la recette ne tient pas
+          </li>
         </ul>
-
-        
-
-        
-
-        
-
-        
 
         <h2>Limite de la maquette</h2>
         <p>

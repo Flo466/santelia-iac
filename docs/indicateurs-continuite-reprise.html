@@ -1,0 +1,513 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f1efe4" />
+    <title>Santélia — Continuité et reprise : ce que valent les
+chiffres</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+    <header class="masthead">
+      <div class="wrap">
+        <p class="eyebrow">Sant&eacute;lia &middot; dossier technique</p>
+        <h1>Santélia — Continuité et reprise : ce que valent les
+chiffres</h1>
+        <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 09/12/2026</p>
+      </div>
+    </header>
+    <main class="wrap" id="contenu">
+      <a class="back" href="index.html">&larr; Sommaire</a>
+      <article><blockquote>
+<p>RTO, RPO, RTA, MTPD. Deux registres, deux pertes, et ce qui n’est pas
+calculable. 8 décembre 2026</p>
+</blockquote>
+<hr />
+<h2 id="deux-registres-deux-indicateurs">1. Deux registres, deux
+indicateurs</h2>
+<p>La continuité et la reprise répondent à deux questions différentes,
+et le dossier les traite par deux briques distinctes.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th><strong>Continuité</strong> — plan de continuité d’activité</th>
+<th><strong>Reprise</strong> — plan de reprise d’activité</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Question posée</td>
+<td>Le service reste-t-il disponible ?</td>
+<td>Le service est-il reconstruit à partir d’un état connu ?</td>
+</tr>
+<tr>
+<td>Mécanisme</td>
+<td>Réplication entre nœuds, gestion de la disponibilité</td>
+<td>Sauvegarde dédupliquée, copie secondaire</td>
+</tr>
+<tr>
+<td>Ce qui est perdu</td>
+<td>Du temps</td>
+<td>De la donnée</td>
+</tr>
+<tr>
+<td>Indicateur</td>
+<td><strong>RTO</strong>, durée d’indisponibilité</td>
+<td><strong>RPO</strong>, quantité de données</td>
+</tr>
+<tr>
+<td>Valeur Santélia</td>
+<td>2 min 24 s constatées</td>
+<td>12 h 30 au pire</td>
+</tr>
+<tr>
+<td>Ne protège pas de</td>
+<td>Une suppression, une corruption, qu’elle réplique fidèlement</td>
+<td>L’indisponibilité, il faut restaurer</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Les deux indicateurs sont orthogonaux.</strong> Le cluster
+rend la prise de rendez-vous disponible en deux minutes vingt-quatre,
+mais si la dernière sauvegarde a douze heures, la clinique rouvre avec
+des rendez-vous de la veille. Une architecture rapide n’est pas une
+architecture sans perte, et l’inverse est vrai aussi. C’est la raison
+pour laquelle le cahier des charges porte deux cibles et non une
+seule.</p>
+<h2 id="les-sigles-une-fois">2. Les sigles, une fois</h2>
+<table style="width:100%;">
+<colgroup>
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+<col style="width: 16%" />
+</colgroup>
+<thead>
+<tr>
+<th>Sigle</th>
+<th>Nom</th>
+<th>Ce qu’il mesure</th>
+<th>Unité</th>
+<th>Santélia</th>
+<th>Nature</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>RTO</strong></td>
+<td>Objectif de délai de rétablissement</td>
+<td>Une durée d’indisponibilité visée</td>
+<td>minutes</td>
+<td><strong>5 à 10 min</strong></td>
+<td>Objectif du client</td>
+</tr>
+<tr>
+<td><strong>DIMA</strong></td>
+<td>Durée d’indisponibilité maximale admissible</td>
+<td>La même chose, en vocabulaire de gestion de crise</td>
+<td>heures</td>
+<td>6 h</td>
+<td>Donnée métier</td>
+</tr>
+<tr>
+<td><strong>RPO</strong></td>
+<td>Objectif de point de reprise</td>
+<td>Une quantité de données acceptée en perte</td>
+<td>heures</td>
+<td><strong>12 h 30</strong></td>
+<td>Calculé</td>
+</tr>
+<tr>
+<td><strong>PDMA</strong></td>
+<td>Perte de données maximale admissible</td>
+<td>La même chose, en vocabulaire de gestion de crise</td>
+<td>heures</td>
+<td>12 h 30</td>
+<td>Calculé</td>
+</tr>
+<tr>
+<td><strong>RTA</strong></td>
+<td>Délai de rétablissement réel</td>
+<td>La durée effectivement constatée</td>
+<td>minutes</td>
+<td><strong>2 min 24 s</strong></td>
+<td>Mesuré</td>
+</tr>
+<tr>
+<td><strong>MTTD</strong></td>
+<td>Délai de détection</td>
+<td>Le temps avant de savoir que le service est tombé</td>
+<td>secondes</td>
+<td><strong>5 s</strong></td>
+<td>Mesuré</td>
+</tr>
+<tr>
+<td><strong>MTTR</strong></td>
+<td>Délai moyen de réparation</td>
+<td>La moyenne des réparations sur un parc</td>
+<td>minutes</td>
+<td>—</td>
+<td>Non calculable</td>
+</tr>
+</tbody>
+</table>
+<p><strong>RTO et RTA portent des noms proches et des natures
+opposées.</strong> Le premier est un engagement pris devant le client,
+le second un fait relevé sur une maquette. Confondre les deux revient à
+annoncer une mesure comme une garantie.</p>
+<p><strong>Et le RTO doit rester sous le DIMA</strong>, sinon
+l’engagement autorise le dommage qu’il prétend éviter. Ici : 2 min 24 s
+constatées, 10 min exigées, 6 h tolérables. Deux ordres de grandeur de
+marge.</p>
+<h2 id="ce-qui-est-mesuré">3. Ce qui est mesuré</h2>
+<p>Chaque valeur sort d’un journal ou d’une page témoin, jamais d’une
+estimation.</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Grandeur</th>
+<th>Valeur</th>
+<th>Instrument</th>
+<th>Relevé le</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Retour du service après perte d’un nœud</td>
+<td><strong>144 s</strong></td>
+<td>Surveillance automatique à la seconde</td>
+<td>05/10, 11:38:40 → 11:41:04</td>
+</tr>
+<tr>
+<td>Détection de la perte du nœud</td>
+<td><strong>6 s</strong></td>
+<td>Journal du gestionnaire de disponibilité</td>
+<td>05/10, 11:38:46</td>
+</tr>
+<tr>
+<td>Décision de reprise</td>
+<td><strong>2 min 06 s</strong></td>
+<td>Journal du gestionnaire de disponibilité</td>
+<td>05/10, 11:40:46</td>
+</tr>
+<tr>
+<td>Démarrage effectif de la machine</td>
+<td><strong>10 s</strong> après décision</td>
+<td>Journal du gestionnaire</td>
+<td>05/10, 11:40:56</td>
+</tr>
+<tr>
+<td>Réponse du service après démarrage</td>
+<td><strong>8 s</strong></td>
+<td>Page témoin interrogée par le test</td>
+<td>05/10, 11:41:04</td>
+</tr>
+<tr>
+<td>Détection d’un service HTTP arrêté</td>
+<td><strong>5 s</strong></td>
+<td>Horodatage de la console de supervision</td>
+<td>04/12, 18:32:21 → 18:32:26</td>
+</tr>
+<tr>
+<td>Sauvegarde initiale</td>
+<td><strong>12 s</strong>, 82 % réutilisé</td>
+<td>Journal de sauvegarde</td>
+<td>08/10, 10:36</td>
+</tr>
+<tr>
+<td>Sauvegarde suivante</td>
+<td><strong>9 s</strong>, 98 % réutilisé</td>
+<td>Journal de sauvegarde</td>
+<td>12/10, 13:02</td>
+</tr>
+<tr>
+<td>Restauration de 8 Gio</td>
+<td><strong>9,27 s</strong></td>
+<td>Journal de restauration</td>
+<td>08/10</td>
+</tr>
+<tr>
+<td>Copie, première passe</td>
+<td><strong>442,898 Mio</strong>, 363 blocs</td>
+<td>Journal de synchronisation</td>
+<td>—</td>
+</tr>
+<tr>
+<td>Copie, seconde passe</td>
+<td><strong>16,43 Mio</strong>, 32 blocs</td>
+<td>Journal de synchronisation</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+<p><strong>La chronologie complète d’une bascule, et c’est le tableau à
+savoir refaire de tête.</strong> Coupure du nœud à 11:38:40, nœud
+détecté injoignable six secondes plus tard, ressource déclarée perdue à
+11:39:36, décision de reprise à 11:40:46, machine démarrée à 11:40:56,
+service répondant à 11:41:04. Cent quarante-quatre secondes au
+total.</p>
+<p><strong>Le point que cette chronologie démontre.</strong>
+L’hyperviseur considère une machine démarrée bien avant que le service
+rendu ne le soit : décision à 11:40:46, démarrage dix secondes plus
+tard, réponse huit secondes après. Un indicateur calculé sur l’état de
+la machine serait donc optimiste. L’engagement se mesure sur la réponse
+du service, comme cela a été fait.</p>
+<h2 id="ce-qui-est-calculé">4. Ce qui est calculé</h2>
+<p>Ces valeurs ne sont pas relevées, elles sont déduites. Le calcul est
+reproduit pour être refait par le lecteur.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Grandeur</th>
+<th>Calcul</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Perte de récupération</strong></td>
+<td>Écart entre deux sauvegardes, 02:00 et 14:00, soit 12 h, plus 30 min
+de propagation vers la copie</td>
+<td><strong>12 h 30</strong></td>
+</tr>
+<tr>
+<td><strong>Perte de disponibilité</strong></td>
+<td>Intervalle de réplication entre nœuds</td>
+<td><strong>15 min</strong></td>
+</tr>
+<tr>
+<td>Rythme de lecture de la sauvegarde</td>
+<td>8 GiB lus en 11 s</td>
+<td><strong>744,7 MiB/s</strong>, cohérent avec le journal</td>
+</tr>
+<tr>
+<td>Débit de restauration</td>
+<td>8,59 GB restitués en 9,27 s</td>
+<td><strong>926 Mo/s</strong></td>
+</tr>
+<tr>
+<td>Données non déjà présentes dans l’entrepôt</td>
+<td>8 GiB moins 6,59 GiB réutilisés</td>
+<td><strong>1,41 GiB</strong>, soit 18 % de la machine</td>
+</tr>
+<tr>
+<td>Taux de réutilisation d’une sauvegarde suivante</td>
+<td>7,88 GiB réutilisés sur 8 GiB</td>
+<td><strong>98 %</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Un écart de journal qui s’explique, et qu’il faut savoir
+expliquer.</strong> La restauration annonce 884 Mo/s alors que le relevé
+donne 926 Mo/s pour 8 Gio en 9,27 s. Les deux chiffres sont justes : le
+journal mesure le débit sur les seuls blocs lus, et près d’un tiers de
+l’image est fait de blocs nuls qui ne traversent jamais le réseau. À 884
+Mo/s, 8 Gio prendraient 9,72 s. Deux périmètres, pas deux erreurs.</p>
+<p><strong>Ce que la deuxième passe de copie démontre.</strong> 442,898
+Mio au premier passage, 16,43 Mio au second pour la même machine.
+L’archive déjà présente n’est pas retransférée, et seuls les blocs
+absents de l’entrepôt local traversent le réseau. Le primaire déduplique
+à l’écriture, le secondaire à la lecture.</p>
+<h2 id="ce-qui-nest-pas-calculable-dans-ce-projet">5. Ce qui n’est pas
+calculable dans ce projet</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Grandeur</th>
+<th>Pourquoi elle manque</th>
+<th>Ce qu’il faudrait</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Taux de disponibilité annuel</strong></td>
+<td>Un seul incident mesuré ne donne aucune fréquence</td>
+<td>Un historique, ou une hypothèse de fréquence assumée</td>
+</tr>
+<tr>
+<td><strong>Délai moyen de réparation</strong></td>
+<td>Une moyenne suppose un parc et plusieurs incidents</td>
+<td>Plusieurs machines, plusieurs pannes</td>
+</tr>
+<tr>
+<td><strong>Rétablissement après perte de l’hôte physique</strong></td>
+<td>Le cluster tient sur une seule machine, elle n’a pas été mise en
+panne</td>
+<td>Une seconde machine physique</td>
+</tr>
+<tr>
+<td><strong>Rétablissement après corruption ou perte de
+site</strong></td>
+<td>Aucun scénario de ce type n’a été provoqué</td>
+<td>Un test de restauration complet et un site distant</td>
+</tr>
+<tr>
+<td><strong>Durée maximale tolérable</strong></td>
+<td>C’est une donnée métier, pas technique</td>
+<td>Une interview du client, pas un calcul</td>
+</tr>
+<tr>
+<td><strong>Temps de restauration d’une machine de 40 Go</strong></td>
+<td>Seule une machine de 8 Gio a été restaurée</td>
+<td>Une extrapolation, à annoncer comme telle</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Une disponibilité ne se déduit pas d’un incident.</strong>
+144 s d’arrêt représentent 99,9995 % d’une année si l’incident ne se
+reproduit jamais, et 99,977 % avec cinquante incidents. Le même temps
+d’arrêt donne deux taux séparés d’un facteur vingt. Annoncer un
+pourcentage sans annoncer la fréquence supposée revient à choisir son
+résultat.</p>
+<h2 id="les-deux-pertes-en-une-seule-table">6. Les deux pertes, en une
+seule table</h2>
+<p>C’est le tableau qui résume le dossier. S’il n’en fallait qu’un, ce
+serait celui-là.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th></th>
+<th><strong>Perte de disponibilité</strong></th>
+<th><strong>Perte de récupération</strong></th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cause type</td>
+<td>Nœud qui tombe, disque qui meurt</td>
+<td>Suppression, corruption, rançongiciel, erreur de manipulation</td>
+</tr>
+<tr>
+<td>Mécanisme</td>
+<td>Réplication et gestion de la disponibilité</td>
+<td>Sauvegarde dédupliquée et copie secondaire</td>
+</tr>
+<tr>
+<td>Rythme</td>
+<td>15 min</td>
+<td>Deux fois par jour, propagation sous 30 min</td>
+</tr>
+<tr>
+<td><strong>Perte maximale</strong></td>
+<td><strong>15 min</strong></td>
+<td><strong>12 h 30 au pire</strong></td>
+</tr>
+<tr>
+<td>Rétablissement</td>
+<td><strong>2 min 24 s</strong> mesurées, cible de 5 à 10 min</td>
+<td>Restauration mesurée à 9,27 s pour 8 Gio</td>
+</tr>
+<tr>
+<td>Angle mort</td>
+<td>Réplique aussi les erreurs</td>
+<td>Ne rend pas le service disponible</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ce que la copie ajoute, et ce qu’elle n’ajoute pas.</strong>
+Elle ne réduit pas la perte de récupération, elle en réduit le délai de
+propagation. C’est une propriété de fiabilité de la copie, pas de
+fraîcheur de la donnée.</p>
+<h2 id="quatre-chiffres-à-ne-pas-annoncer">7. Quatre chiffres à ne pas
+annoncer</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>À ne pas dire</th>
+<th>Pourquoi</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>« 30 minutes de perte »</td>
+<td>C’est le délai de propagation vers la copie, pas une perte de
+données. La perte est de 12 h 30, d’un facteur 25</td>
+</tr>
+<tr>
+<td>« 99,99 % de disponibilité »</td>
+<td>Aucune fréquence d’incident n’est établie, le taux serait choisi et
+non mesuré</td>
+</tr>
+<tr>
+<td>« Un délai moyen de réparation »</td>
+<td>Aucun parc, aucune moyenne possible</td>
+</tr>
+<tr>
+<td>« Une stratégie 3-2-1 complète »</td>
+<td>Trois copies et deux supports, oui. Mais la troisième copie vit sur
+une seconde machine du même lieu : le volet hors site n’est pas
+couvert</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2 id="renvois">8. Renvois</h2>
+<table>
+<thead>
+<tr>
+<th>Objet</th>
+<th>Document</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Cibles contractuelles du client</td>
+<td>Cahier des charges</td>
+</tr>
+<tr>
+<td>Mesure de la perte de disponibilité</td>
+<td>Test de recette HA</td>
+</tr>
+<tr>
+<td>Calcul de la perte de récupération</td>
+<td>Sauvegarde et restauration</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<p><em>Documentation technique — continuité et reprise : ce que chaque
+chiffre démontre, et ce qu’il ne démontre pas.</em></p></article>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p>Sant&eacute;lia &middot; documentation technique &middot; 09/12/2026</p>
+      </div>
+    </footer>
+  </body>
+</html>
