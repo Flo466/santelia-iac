@@ -135,7 +135,7 @@ C'est la base du SIEM : lire les journaux des systèmes et des applications, et 
 
 L'agent lit des fichiers de `/var/log`, le journal système `journald`, ou le journal d'événements Windows. Plus de trois mille règles sont fournies d'origine : SSH, sudo, Apache, pare-feu, Windows.
 
-L'endroit où ça se règle est l'agent, dans les blocs `<localfile>` de `/var/ossec/etc/ossec.conf`.
+L'endroit où ça se règle est l'agent, dans les blocs `localfile` de `/var/ossec/etc/ossec.conf`.
 
 **Pour Santélia**, l'usage immédiat est de voir qui se connecte aux serveurs des cliniques et de repérer les échecs répétés. C'est exactement ce que la force brute du 3 décembre a produit : **21 échecs d'authentification** et 230 alertes au total, contre 209 avant l'attaque.
 
@@ -148,7 +148,7 @@ Les règles fournies couvrent le générique. Une entreprise ajoute les siennes,
 | Sorte | Ce qu'elle fait | Exemple |
 | --- | --- | --- |
 | **Simple** | reconnaît un type de ligne, sans hériter de rien | 5710, un compte inexistant demandé en SSH |
-| **Enfant** | hérite d'une règle par `<if_sid>` et ajoute une condition | 100100, la même chose sur un compte d'administration |
+| **Enfant** | hérite d'une règle par `if_sid` et ajoute une condition | 100100, la même chose sur un compte d'administration |
 | **Corrélation** | compte des occurrences dans une fenêtre de temps | 100101, quatre 100100 en soixante secondes |
 
 Voici les deux règles écrites pour Santélia :
@@ -169,7 +169,7 @@ Voici les deux règles écrites pour Santélia :
 </group>
 ```
 
-**Ce que chaque ligne décide.** `<if_sid>` désigne la règle parente : la 100100 n'existe que si la 5710 s'est déclenchée. `<match>` ajoute une condition sur le texte de l'événement. `<if_matched_sid>` et `frequency` font de la 100101 une règle de comptage : elle attend quatre occurrences de la 100100 en `timeframe` secondes. Et `<same_srcip />` exige que les quatre viennent de la même adresse, sans quoi quatre utilisateurs différents déclencheraient une alerte d'attaque.
+**Ce que chaque ligne décide.** `if_sid` désigne la règle parente : la 100100 n'existe que si la 5710 s'est déclenchée. `match` ajoute une condition sur le texte de l'événement. `if_matched_sid` et `frequency` font de la 100101 une règle de comptage : elle attend quatre occurrences de la 100100 en `timeframe` secondes. Et `same_srcip` exige que les quatre viennent de la même adresse, sans quoi quatre utilisateurs différents déclencheraient une alerte d'attaque.
 
 **Le test à blanc, avant toute mise en service.** `wazuh-logtest` rejoue une ligne de journal dans le moteur de règles et affiche les trois phases : décodage, prétraitement, correspondance. On l'utilise **avant** de recharger le serveur, parce qu'une règle mal formée dans `local_rules.xml` peut empêcher le démarrage, ou pire, rester sans effet sans le signaler.
 
@@ -220,7 +220,7 @@ Le quatrième passage déclenche la corrélation, et le niveau passe de 10 à 12
 | 3 | 100100 | 3 | 10 |
 | **4** | **100101** | 1, avec `frequency: '4'` | **12** |
 
-**Ce que cette sortie démontre, en trois points.** La phase 2 montre le décodage : le décodeur a bien extrait l'adresse et le compte avant toute règle. La 100100 ne sort qu'une fois la 5710 reconnue, donc l'héritage par `<if_sid>` fonctionne. Et la 100101 n'apparaît qu'au quatrième passage, avec son compteur : la fenêtre de soixante secondes et `<same_srcip />` font leur travail.
+**Ce que cette sortie démontre, en trois points.** La phase 2 montre le décodage : le décodeur a bien extrait l'adresse et le compte avant toute règle. La 100100 ne sort qu'une fois la 5710 reconnue, donc l'héritage par `if_sid` fonctionne. Et la 100101 n'apparaît qu'au quatrième passage, avec son compteur : la fenêtre de soixante secondes et `same_srcip` font leur travail.
 
 **Le test en réel, ensuite.** Après rechargement du serveur, une série de connexions refusées depuis la station d'audit produit les deux alertes dans le tableau de bord, filtrables sur `rule.id:100100 or rule.id:100101`.
 
@@ -333,7 +333,7 @@ L'agent calcule une empreinte de chaque fichier surveillé, puis la compare à l
 | **Temps réel** | le noyau prévient l'agent au moment du changement | une alerte en quelques secondes |
 | Who-data | temps réel, plus le nom de l'utilisateur et du programme | nécessite auditd, plus lourd à mettre en place |
 
-Le mode retenu est le temps réel, sur un dossier dédié. La déclaration tient en une ligne, dans le bloc `<syscheck>` de l'agent :
+Le mode retenu est le temps réel, sur un dossier dédié. La déclaration tient en une ligne, dans le bloc `syscheck` de l'agent :
 
 ```xml
 <directories realtime="yes" report_changes="yes" check_all="yes">/srv/santelia/dossiers</directories>
@@ -387,7 +387,7 @@ La même alerte porte la technique **T1565.001 — Stored Data Manipulation**, t
 
 Le serveur voit une alerte, décide, et ordonne à l'agent d'exécuter une commande. Ici : `firewall-drop`, qui ajoute une règle de pare-feu bloquant l'adresse source.
 
-Bloc ajouté dans la configuration du serveur, avant la dernière balise `</ossec_config>` :
+Bloc ajouté dans la configuration du serveur, avant la dernière balise `ossec_config` :
 
 ```xml
 <active-response>
@@ -568,7 +568,7 @@ Aucun ne figure dans une documentation officielle.
 ## 24. Les questions transverses
 
 **Une règle simple, une règle enfant, une règle de corrélation ?**
-La simple reconnaît un type de ligne sans rien hériter, par exemple la 5710 sur un compte inexistant. L'enfant hérite d'une règle parente par `<if_sid>` et ajoute une condition : la 100100 est la 5710 limitée aux comptes d'administration. La corrélation ne regarde pas une ligne mais une répétition : la 100101 attend quatre 100100 en soixante secondes, même source. Reconnaître, préciser, compter.
+La simple reconnaît un type de ligne sans rien hériter, par exemple la 5710 sur un compte inexistant. L'enfant hérite d'une règle parente par `if_sid` et ajoute une condition : la 100100 est la 5710 limitée aux comptes d'administration. La corrélation ne regarde pas une ligne mais une répétition : la 100101 attend quatre 100100 en soixante secondes, même source. Reconnaître, préciser, compter.
 
 **À quoi sert `wazuh-logtest` ?**
 Il rejoue une ligne de journal dans le moteur de règles et affiche les trois phases : décodage, prétraitement, correspondance. On l'utilise avant de redémarrer parce qu'une règle mal formée dans `local_rules.xml` peut empêcher le serveur de démarrer, ou pire, rester sans effet sans le signaler. Il valide sans interrompre le service ni lancer la moindre attaque.
@@ -646,7 +646,7 @@ echo "acces_admin=192.168.1.1" > /srv/santelia/dossiers/config_acces.txt
 
 **2. Déclarer la surveillance**
 
-Dans `/var/ossec/etc/ossec.conf`, à l'intérieur du bloc `<syscheck>` :
+Dans `/var/ossec/etc/ossec.conf`, à l'intérieur du bloc `syscheck` :
 
 ```xml
 <directories realtime="yes" report_changes="yes" check_all="yes">/srv/santelia/dossiers</directories>

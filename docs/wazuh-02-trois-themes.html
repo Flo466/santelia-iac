@@ -371,8 +371,7 @@ applications, et les comparer à des règles.</p>
 mille règles sont fournies d’origine : SSH, sudo, Apache, pare-feu,
 Windows.</p>
 <p>L’endroit où ça se règle est l’agent, dans les blocs
-<code>&lt;localfile&gt;</code> de
-<code>/var/ossec/etc/ossec.conf</code>.</p>
+<code>localfile</code> de <code>/var/ossec/etc/ossec.conf</code>.</p>
 <p><strong>Pour Santélia</strong>, l’usage immédiat est de voir qui se
 connecte aux serveurs des cliniques et de repérer les échecs répétés.
 C’est exactement ce que la force brute du 3 décembre a produit :
@@ -406,7 +405,7 @@ plus souvent.</strong></p>
 </tr>
 <tr>
 <td><strong>Enfant</strong></td>
-<td>hérite d’une règle par <code>&lt;if_sid&gt;</code> et ajoute une
+<td>hérite d’une règle par <code>if_sid</code> et ajoute une
 condition</td>
 <td>100100, la même chose sur un compte d’administration</td>
 </tr>
@@ -431,16 +430,14 @@ condition</td>
     &lt;description&gt;Santelia : attaque ciblee sur les comptes d&#39;administration depuis $(srcip)&lt;/description&gt;
   &lt;/rule&gt;
 &lt;/group&gt;</code></pre>
-<p><strong>Ce que chaque ligne décide.</strong>
-<code>&lt;if_sid&gt;</code> désigne la règle parente : la 100100
-n’existe que si la 5710 s’est déclenchée. <code>&lt;match&gt;</code>
-ajoute une condition sur le texte de l’événement.
-<code>&lt;if_matched_sid&gt;</code> et <code>frequency</code> font de la
-100101 une règle de comptage : elle attend quatre occurrences de la
-100100 en <code>timeframe</code> secondes. Et
-<code>&lt;same_srcip /&gt;</code> exige que les quatre viennent de la
-même adresse, sans quoi quatre utilisateurs différents déclencheraient
-une alerte d’attaque.</p>
+<p><strong>Ce que chaque ligne décide.</strong> <code>if_sid</code>
+désigne la règle parente : la 100100 n’existe que si la 5710 s’est
+déclenchée. <code>match</code> ajoute une condition sur le texte de
+l’événement. <code>if_matched_sid</code> et <code>frequency</code> font
+de la 100101 une règle de comptage : elle attend quatre occurrences de
+la 100100 en <code>timeframe</code> secondes. Et <code>same_srcip</code>
+exige que les quatre viennent de la même adresse, sans quoi quatre
+utilisateurs différents déclencheraient une alerte d’attaque.</p>
 <p><strong>Le test à blanc, avant toute mise en service.</strong>
 <code>wazuh-logtest</code> rejoue une ligne de journal dans le moteur de
 règles et affiche les trois phases : décodage, prétraitement,
@@ -517,10 +514,10 @@ EOF</code></pre>
 <p><strong>Ce que cette sortie démontre, en trois points.</strong> La
 phase 2 montre le décodage : le décodeur a bien extrait l’adresse et le
 compte avant toute règle. La 100100 ne sort qu’une fois la 5710
-reconnue, donc l’héritage par <code>&lt;if_sid&gt;</code> fonctionne. Et
-la 100101 n’apparaît qu’au quatrième passage, avec son compteur : la
-fenêtre de soixante secondes et <code>&lt;same_srcip /&gt;</code> font
-leur travail.</p>
+reconnue, donc l’héritage par <code>if_sid</code> fonctionne. Et la
+100101 n’apparaît qu’au quatrième passage, avec son compteur : la
+fenêtre de soixante secondes et <code>same_srcip</code> font leur
+travail.</p>
 <p><strong>Le test en réel, ensuite.</strong> Après rechargement du
 serveur, une série de connexions refusées depuis la station d’audit
 produit les deux alertes dans le tableau de bord, filtrables sur
@@ -772,8 +769,8 @@ compare à la précédente. Trois modes existent.</p>
 </tbody>
 </table>
 <p>Le mode retenu est le temps réel, sur un dossier dédié. La
-déclaration tient en une ligne, dans le bloc
-<code>&lt;syscheck&gt;</code> de l’agent :</p>
+déclaration tient en une ligne, dans le bloc <code>syscheck</code> de
+l’agent :</p>
 <pre class="xml"><code>&lt;directories realtime=&quot;yes&quot; report_changes=&quot;yes&quot; check_all=&quot;yes&quot;&gt;/srv/santelia/dossiers&lt;/directories&gt;</code></pre>
 <table>
 <colgroup>
@@ -881,7 +878,7 @@ d’un coup — la signature d’un rançongiciel.</p>
 une commande. Ici : <code>firewall-drop</code>, qui ajoute une règle de
 pare-feu bloquant l’adresse source.</p>
 <p>Bloc ajouté dans la configuration du serveur, avant la dernière
-balise <code>&lt;/ossec_config&gt;</code> :</p>
+balise <code>ossec_config</code> :</p>
 <pre class="xml"><code>&lt;active-response&gt;
   &lt;disabled&gt;no&lt;/disabled&gt;
   &lt;command&gt;firewall-drop&lt;/command&gt;
@@ -1230,11 +1227,10 @@ laisse aucune trace.</p>
 <p><strong>Une règle simple, une règle enfant, une règle de corrélation
 ?</strong> La simple reconnaît un type de ligne sans rien hériter, par
 exemple la 5710 sur un compte inexistant. L’enfant hérite d’une règle
-parente par <code>&lt;if_sid&gt;</code> et ajoute une condition : la
-100100 est la 5710 limitée aux comptes d’administration. La corrélation
-ne regarde pas une ligne mais une répétition : la 100101 attend quatre
-100100 en soixante secondes, même source. Reconnaître, préciser,
-compter.</p>
+parente par <code>if_sid</code> et ajoute une condition : la 100100 est
+la 5710 limitée aux comptes d’administration. La corrélation ne regarde
+pas une ligne mais une répétition : la 100101 attend quatre 100100 en
+soixante secondes, même source. Reconnaître, préciser, compter.</p>
 <p><strong>À quoi sert <code>wazuh-logtest</code> ?</strong> Il rejoue
 une ligne de journal dans le moteur de règles et affiche les trois
 phases : décodage, prétraitement, correspondance. On l’utilise avant de
@@ -1440,7 +1436,7 @@ agent Wazuh.</p>
 echo &quot;acces_admin=192.168.1.1&quot; &gt; /srv/santelia/dossiers/config_acces.txt</code></pre>
 <p><strong>2. Déclarer la surveillance</strong></p>
 <p>Dans <code>/var/ossec/etc/ossec.conf</code>, à l’intérieur du bloc
-<code>&lt;syscheck&gt;</code> :</p>
+<code>syscheck</code> :</p>
 <pre class="xml"><code>&lt;directories realtime=&quot;yes&quot; report_changes=&quot;yes&quot; check_all=&quot;yes&quot;&gt;/srv/santelia/dossiers&lt;/directories&gt;</code></pre>
 <p><strong>3. Redémarrer l’agent</strong></p>
 <pre class="bash"><code>systemctl restart wazuh-agent</code></pre>
