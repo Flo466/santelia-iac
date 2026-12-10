@@ -1,0 +1,1664 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light" />
+    <meta name="theme-color" content="#f1efe4" />
+    <title>Santélia — Wazuh : détecter, contrôler, réagir</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <a class="skip" href="#contenu">Aller au contenu</a>
+    <header class="masthead">
+      <div class="wrap">
+        <p class="eyebrow">Sant&eacute;lia &middot; dossier technique</p>
+        <h1>Santélia — Wazuh : détecter, contrôler, réagir</h1>
+        <p class="stamp">Documentation technique &nbsp;&middot;&nbsp; 10/12/2026</p>
+      </div>
+    </header>
+    <main class="wrap" id="contenu">
+      <a class="back" href="index.html">&larr; Sommaire</a>
+      <article><blockquote>
+<p>Brique 03 — les trois thèmes du TP, du fonctionnement de la
+plateforme à la mesure sur le lab. 10 décembre 2026</p>
+</blockquote>
+<hr />
+<h2 id="objet">1. Objet</h2>
+<p>Ce document couvre les trois thèmes de l’exploration Wazuh et les six
+modules complémentaires.</p>
+<p><strong>Détecter</strong> : transformer une ligne de journal en
+alerte qualifiée, rattachée à une technique d’attaque connue.
+<strong>Contrôler</strong> : mesurer l’état réel d’une machine, ce
+qu’elle contient et ce qu’elle expose. <strong>Réagir</strong> : savoir
+qu’un fichier sensible a bougé, puis bloquer l’attaquant sans attendre
+un humain.</p>
+<p>Une dernière partie couvre les modules qui ne relèvent d’aucun des
+trois thèmes, et une autre répond aux questions croisées posées lors de
+la présentation.</p>
+<p>Ce qu’il ne couvre pas : la supervision par métriques, traitée dans
+la brique dédiée.</p>
+<p>Chaque thème se termine par ce qu’il démontre, et par ce qu’il ne
+démontre pas.</p>
+<hr />
+<h2 id="larchitecture-de-la-plateforme">2. L’architecture de la
+plateforme</h2>
+<p>Quatre composants, et un rôle distinct pour chacun.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Composant</th>
+<th>Rôle</th>
+<th>Où</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Agent</strong></td>
+<td>collecte les journaux, surveille les fichiers, exécute les ordres de
+réaction</td>
+<td>sur chaque machine surveillée</td>
+</tr>
+<tr>
+<td><strong>Serveur</strong></td>
+<td>reçoit, décode, applique les règles, produit les alertes, pilote la
+réaction</td>
+<td>machine de supervision</td>
+</tr>
+<tr>
+<td><strong>Indexeur</strong></td>
+<td>stocke les alertes et permet la recherche</td>
+<td>même machine que le serveur</td>
+</tr>
+<tr>
+<td><strong>Tableau de bord</strong></td>
+<td>l’interface de lecture</td>
+<td>même machine, port 8444</td>
+</tr>
+</tbody>
+</table>
+<p>Sur ce lab, les trois derniers tournent en conteneurs, sur une
+machine physique distincte du cluster surveillé. La mesure de mémoire le
+confirme : <strong>l’indexeur est le plus gourmand des trois</strong>,
+avec 1,58 Gio contre 466 Mio pour le serveur et 177 Mio pour le tableau
+de bord.</p>
+<p>Les ports disent qui parle à qui :</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Port</th>
+<th>Usage</th>
+<th>Sens</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1514</td>
+<td>envoi des événements</td>
+<td>agent → serveur</td>
+</tr>
+<tr>
+<td>1515</td>
+<td>enrôlement de l’agent, une seule fois</td>
+<td>agent → serveur</td>
+</tr>
+<tr>
+<td>55000</td>
+<td>interface de programmation</td>
+<td>tableau de bord ou script → serveur</td>
+</tr>
+<tr>
+<td><strong>9200</strong></td>
+<td>indexeur</td>
+<td>serveur → indexeur, <strong>boucle locale uniquement</strong></td>
+</tr>
+<tr>
+<td>8444</td>
+<td>tableau de bord</td>
+<td>navigateur → interface</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Un détail qui n’est pas un défaut</strong> : l’indexeur
+n’écoute qu’en <code>127.0.0.1</code>. Il n’est pas joignable depuis le
+réseau, ce qui évite d’exposer la base des journaux. Cette restriction
+est un choix de déploiement, pas le comportement par défaut de la
+pile.</p>
+<hr />
+<h2 id="le-trajet-dun-événement">3. Le trajet d’un événement</h2>
+<p>Sept étapes, de l’écriture d’une ligne de journal jusqu’à son
+affichage.</p>
+<ol type="1">
+<li>un programme écrit une ligne de journal sur la machine
+surveillée</li>
+<li>l’agent la transmet au serveur</li>
+<li>le décodeur la découpe en champs : programme, adresse,
+utilisateur</li>
+<li>les règles cherchent une correspondance et attribuent un niveau de 0
+à 15</li>
+<li>une alerte est créée</li>
+<li>elle est rangée dans l’indexeur</li>
+<li>elle s’affiche dans le tableau de bord</li>
+</ol>
+<p><strong>Le meilleur moyen de le vérifier est de provoquer un
+événement et de le chercher aux deux bouts.</strong> Une simple
+connexion SSH produit une ligne dans le journal de la machine, puis
+trois alertes côté plateforme :</p>
+<figure>
+<img src="figures/fig-36-wazuh-trajet-evenement.png" alt="Trois alertes produites par une seule connexion SSH">
+<figcaption>
+Une connexion SSH, trois alertes en treize millisecondes : le service,
+puis la session ouverte, puis la session fermée.
+</figcaption>
+</figure>
+<table>
+<thead>
+<tr>
+<th>Heure</th>
+<th>Règle</th>
+<th>Description</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>15:51:28.691</td>
+<td>5715</td>
+<td>sshd: authentication success</td>
+</tr>
+<tr>
+<td>15:51:28.692</td>
+<td>5501</td>
+<td>PAM: Login session opened</td>
+</tr>
+<tr>
+<td>15:51:28.704</td>
+<td>5502</td>
+<td>PAM: Login session closed</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ce n’est pas un défaut de mesure.</strong> Trois couches
+observent le même événement : le service d’authentification, puis la
+bibliothèque de session qui l’ouvre, puis celle qui la referme. Le
+détecteur les agrège au lieu d’en choisir une.</p>
+<p><strong>Et si une alerte n’apparaît pas</strong>, la méthode consiste
+à chercher où le trajet s’arrête : l’événement n’est pas écrit, l’agent
+ne l’envoie pas, le décodeur ne le comprend pas, ou aucune règle ne
+correspond. Dans ce lab, deux fausses alertes ont eu cette origine : une
+plage de temps mal réglée dans l’interface, et un filtre de commande
+trop restrictif qui masquait la bonne ligne.</p>
+<hr />
+<h2 id="les-niveaux-dalerte">4. Les niveaux d’alerte</h2>
+<p>Chaque règle attribue une gravité, de 0 à 15.</p>
+<table>
+<thead>
+<tr>
+<th>Niveau</th>
+<th>Signification</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>ignoré</td>
+</tr>
+<tr>
+<td>2 à 4</td>
+<td>information</td>
+</tr>
+<tr>
+<td>5 à 7</td>
+<td>échec isolé</td>
+</tr>
+<tr>
+<td>8 à 11</td>
+<td>événement important</td>
+</tr>
+<tr>
+<td>12 à 15</td>
+<td>grave : attaque probable ou réussie</td>
+</tr>
+</tbody>
+</table>
+<p>Voici les niveaux réellement observés sur ce lab :</p>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Règle</th>
+<th>Niveau</th>
+<th>Catégorie</th>
+<th>Ce que c’est</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>5501, 5502, 5715</td>
+<td>3</td>
+<td>information</td>
+<td>session ouverte, connexion réussie</td>
+</tr>
+<tr>
+<td>554</td>
+<td>5</td>
+<td>échec isolé</td>
+<td>fichier ajouté</td>
+</tr>
+<tr>
+<td><strong>550, 553</strong></td>
+<td><strong>7</strong></td>
+<td>échec isolé, limite haute</td>
+<td>fichier modifié ou supprimé</td>
+</tr>
+<tr>
+<td>5758</td>
+<td>8</td>
+<td>événement important</td>
+<td>nombre de tentatives dépassé</td>
+</tr>
+<tr>
+<td><strong>5763, 2502</strong></td>
+<td><strong>10</strong></td>
+<td>événement important</td>
+<td>force brute corrélée</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Aucune alerte de niveau 12 à 15 n’a été atteinte</strong>, et
+c’est cohérent : ce niveau demande une attaque probable ou réussie, soit
+une fréquence que dix mots de passe n’atteignent pas, soit une
+authentification qui aboutit après les échecs.</p>
+<p>Les niveaux ne sont pas décoratifs. Ils classent la gravité, et c’est
+sur eux que se branchent les réactions automatiques et les
+notifications.</p>
+<hr />
+<h2 id="les-champs-dune-alerte">5. Les champs d’une alerte</h2>
+<p>Une alerte n’est pas un message, c’est une structure.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Champ</th>
+<th>Exemple observé</th>
+<th>À quoi il sert</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>rule.id</code></td>
+<td>550</td>
+<td>quelle règle a reconnu l’événement</td>
+</tr>
+<tr>
+<td><code>rule.level</code></td>
+<td>7</td>
+<td>la gravité</td>
+</tr>
+<tr>
+<td><code>rule.description</code></td>
+<td>Integrity checksum changed.</td>
+<td>la lecture en clair</td>
+</tr>
+<tr>
+<td><code>agent.name</code></td>
+<td>pve-a</td>
+<td>quelle machine a envoyé</td>
+</tr>
+<tr>
+<td><code>data.srcip</code></td>
+<td>192.168.1.245</td>
+<td>d’où vient l’action</td>
+</tr>
+<tr>
+<td><code>data.dstuser</code></td>
+<td>root</td>
+<td>quel compte est visé</td>
+</tr>
+<tr>
+<td><code>full_log</code></td>
+<td>la ligne d’origine</td>
+<td>la preuve brute</td>
+</tr>
+<tr>
+<td><code>syscheck.diff</code></td>
+<td>l’ancienne et la nouvelle valeur</td>
+<td>ce qui a changé dans le fichier</td>
+</tr>
+<tr>
+<td><code>rule.mitre</code></td>
+<td>T1565.001, tactique Impact</td>
+<td>la technique d’attaque</td>
+</tr>
+<tr>
+<td><code>rule.gdpr</code></td>
+<td>II_5.1.f</td>
+<td>l’article de conformité concerné</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Les champs dépendent du type d’alerte, et c’est un piège de
+filtrage.</strong> Une alerte de surveillance de fichiers n’a ni adresse
+source ni compte visé : le changement vient de la machine elle-même. Une
+alerte d’authentification les a. Chercher du FIM avec un filtre sur
+<code>data.srcip</code> ne renvoie donc rien, et ce n’est pas une
+absence d’activité.</p>
+<hr />
+<h1 id="thème-1-détecter">Thème 1 · Détecter</h1>
+<h2 id="lanalyse-des-journaux">6. L’analyse des journaux</h2>
+<p>C’est la base du SIEM : lire les journaux des systèmes et des
+applications, et les comparer à des règles.</p>
+<p>L’agent lit des fichiers de <code>/var/log</code>, le journal système
+<code>journald</code>, ou le journal d’événements Windows. Plus de trois
+mille règles sont fournies d’origine : SSH, sudo, Apache, pare-feu,
+Windows.</p>
+<p>L’endroit où ça se règle est l’agent, dans les blocs
+<code>&lt;localfile&gt;</code> de
+<code>/var/ossec/etc/ossec.conf</code>.</p>
+<p><strong>Pour Santélia</strong>, l’usage immédiat est de voir qui se
+connecte aux serveurs des cliniques et de repérer les échecs répétés.
+C’est exactement ce que la force brute du 3 décembre a produit :
+<strong>21 échecs d’authentification</strong> et 230 alertes au total,
+contre 209 avant l’attaque.</p>
+<h2 id="les-règles-personnalisées">7. Les règles personnalisées</h2>
+<p>Les règles fournies couvrent le générique. Une entreprise ajoute les
+siennes, adaptées à ce qui compte pour elle, et des listes de valeurs
+connues — adresses des postes d’administration, comptes sensibles — que
+les règles peuvent consulter.</p>
+<p><strong>Trois sortes de règles, et c’est la question qui revient à
+l’oral.</strong></p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Sorte</th>
+<th>Ce qu’elle fait</th>
+<th>Exemple</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Simple</strong></td>
+<td>reconnaît un type de ligne, sans hériter de rien</td>
+<td>5710, un compte inexistant demandé en SSH</td>
+</tr>
+<tr>
+<td><strong>Enfant</strong></td>
+<td>hérite d’une règle par <code>&lt;if_sid&gt;</code> et ajoute une
+condition</td>
+<td>100100, la même chose sur un compte d’administration</td>
+</tr>
+<tr>
+<td><strong>Corrélation</strong></td>
+<td>compte des occurrences dans une fenêtre de temps</td>
+<td>100101, quatre 100100 en soixante secondes</td>
+</tr>
+</tbody>
+</table>
+<p>Voici les deux règles qu’ajouterait Santélia, telles que la fiche les
+propose :</p>
+<pre class="xml"><code>&lt;group name=&quot;santelia,ssh,&quot;&gt;
+  &lt;rule id=&quot;100100&quot; level=&quot;10&quot;&gt;
+    &lt;if_sid&gt;5710&lt;/if_sid&gt;
+    &lt;match&gt;Invalid user admin from|Invalid user administrateur from&lt;/match&gt;
+    &lt;description&gt;Santelia : tentative SSH sur un compte d&#39;administration inexistant depuis $(srcip)&lt;/description&gt;
+  &lt;/rule&gt;
+
+  &lt;rule id=&quot;100101&quot; level=&quot;12&quot; frequency=&quot;4&quot; timeframe=&quot;60&quot;&gt;
+    &lt;if_matched_sid&gt;100100&lt;/if_matched_sid&gt;
+    &lt;same_srcip /&gt;
+    &lt;description&gt;Santelia : attaque ciblee sur les comptes d&#39;administration depuis $(srcip)&lt;/description&gt;
+  &lt;/rule&gt;
+&lt;/group&gt;</code></pre>
+<p><strong>Ce que chaque ligne décide.</strong>
+<code>&lt;if_sid&gt;</code> désigne la règle parente : la 100100
+n’existe que si la 5710 s’est déclenchée. <code>&lt;match&gt;</code>
+ajoute une condition sur le texte de l’événement.
+<code>&lt;if_matched_sid&gt;</code> et <code>frequency</code> font de la
+100101 une règle de comptage : elle attend quatre occurrences de la
+100100 en <code>timeframe</code> secondes. Et
+<code>&lt;same_srcip /&gt;</code> exige que les quatre viennent de la
+même adresse, sans quoi quatre utilisateurs différents déclencheraient
+une alerte d’attaque.</p>
+<p><strong>L’état réel sur ce lab.</strong> Ces deux règles <strong>ne
+sont pas en place</strong>. Elles relèvent du groupe DÉTECTER et n’ont
+pas été créées ici. Le travail présenté porte sur le thème RÉAGIR, et
+cette section en décrit le principe pour répondre aux questions, sans
+revendiquer une manipulation qui n’a pas été faite.</p>
+<p><strong>Le test sans attaque.</strong> <code>wazuh-logtest</code>
+rejoue une ligne de journal dans le moteur de règles et affiche les
+trois phases : décodage, prétraitement, correspondance. On l’utilise
+<strong>avant</strong> de redémarrer le serveur, parce qu’une règle mal
+formée dans <code>local_rules.xml</code> peut empêcher le démarrage, ou
+pire, rester sans effet sans le signaler.</p>
+<pre><code>$ sudo /var/ossec/bin/wazuh-logtest
+Dec  7 09:15:00 pve1 sshd[2345]: Invalid user admin from 192.168.56.50 port 50122</code></pre>
+<p>Attendu : la phase 3 affiche la 100100 au premier essai, puis la
+100101 au quatrième collage.</p>
+<h2 id="mitre-attck">8. MITRE ATT&amp;CK</h2>
+<p>Le référentiel public classe chaque technique d’attaquant par
+<strong>tactique</strong> — le but poursuivi — et par
+<strong>technique</strong> — la méthode employée. Les règles de Wazuh
+portent déjà ces identifiants, il n’y a donc rien à configurer.</p>
+<p>Sur ce lab, la force brute a produit deux tactiques :</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Tactique</th>
+<th>Occurrences</th>
+<th>Ce qu’elle désigne</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>Credential Access</strong></td>
+<td><strong>18</strong></td>
+<td>tentatives d’obtention d’identifiants valides</td>
+</tr>
+<tr>
+<td><strong>Lateral Movement</strong></td>
+<td><strong>9</strong></td>
+<td>déplacement d’une machine à une autre avec un compte obtenu</td>
+</tr>
+</tbody>
+</table>
+<p><strong>La seconde est la plus instructive.</strong> Le détecteur ne
+compte pas des échecs : il identifie le <strong>but</strong> de la
+séquence, atteindre une autre machine. C’est ce qui distingue une alerte
+de sécurité d’un simple compteur d’erreurs.</p>
+<p>Côté surveillance de fichiers, l’alerte 550 porte <strong>T1565.001 —
+Stored Data Manipulation</strong>, tactique <strong>Impact</strong>,
+avec les étiquettes RGPD, NIST 800-53 et PCI DSS.</p>
+<p><strong>La technique à connaître pour l’oral, c’est T1110.</strong>
+Elle s’appelle <strong>Brute Force</strong> et appartient à la tactique
+<strong>Credential Access</strong>. Le catalogue y range les essais
+systématiques d’identifiants : devinette de mot de passe, cassage hors
+ligne, pulvérisation sur plusieurs comptes, réutilisation d’identifiants
+fuités.</p>
+<p><strong>Pour Santélia</strong>, l’intérêt est de parler la même
+langue que tous les professionnels : expliquer à une direction qu’une
+séquence relevait de « Credential Access puis Lateral Movement » situe
+le projet en trois mots.</p>
+<hr />
+<h1 id="thème-2-contrôler">Thème 2 · Contrôler</h1>
+<h2 id="laudit-de-configuration">9. L’audit de configuration</h2>
+<p>Un moteur compare la configuration réelle de la machine à un
+référentiel public de durcissement, contrôle par contrôle, et rend un
+score.</p>
+<p><strong>Ce qu’est un benchmark CIS.</strong> Un guide de durcissement
+public et versionné, ici le <strong>CIS Debian Linux 12 Benchmark
+v1.1.0</strong> : une liste de contrôles vérifiables, chacun avec sa
+justification, sa remédiation et la commande de contrôle. Ce n’est pas
+une opinion, c’est un référentiel opposable devant un auditeur.</p>
+<p><strong>Ce que mesure le score.</strong> Le pourcentage de contrôles
+satisfaits parmi ceux réellement applicables.</p>
+<figure>
+<img src="figures/fig-38-partie-b-sca-synthese.png" alt="Synthèse du contrôle de conformité CIS Debian 12 sur l'agent pve-a">
+<figcaption>
+Référentiel CIS Debian Linux 12 v1.1.0 : 74 règles satisfaites, 111 non
+satisfaites, 22 sans objet, score de 40 %, relevé le 10 décembre à
+02:26:33.
+</figcaption>
+</figure>
+<table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Relevé</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Référentiel</td>
+<td>CIS Debian Linux 12 Benchmark v1.1.0</td>
+</tr>
+<tr>
+<td>Règles satisfaites</td>
+<td><strong>74</strong></td>
+</tr>
+<tr>
+<td>Règles non satisfaites</td>
+<td><strong>111</strong></td>
+</tr>
+<tr>
+<td>Règles sans objet</td>
+<td><strong>22</strong></td>
+</tr>
+<tr>
+<td>Total</td>
+<td><strong>207 contrôles</strong></td>
+</tr>
+<tr>
+<td>Score</td>
+<td><strong>40 %</strong>, calculé sur les 185 règles applicables</td>
+</tr>
+</tbody>
+</table>
+<p><strong>La précaution de calcul.</strong> Le score porte sur 185
+règles et non sur 207 : les 22 règles sans objet ne comptent ni au
+numérateur ni au dénominateur. Mélanger les deux fausse le calcul devant
+un jury.</p>
+<p>Le détail d’un échec montre ce que le moteur produit réellement : la
+règle, la commande de contrôle, la justification et la remédiation.</p>
+<figure>
+<img src="figures/fig-39-partie-b-sca-detail.png" alt="Détail du contrôle 33010, partition séparée pour /tmp">
+<figcaption>
+Contrôle 33010 : <code>/tmp</code> n’est pas une partition séparée. La
+fiche donne la raison, la remédiation et les conditions de contrôle, ce
+qui rend l’écart exploitable sans recherche externe.
+</figcaption>
+</figure>
+<p><strong>La lecture qui compte.</strong> Ce n’est pas un échec, c’est
+une mesure de départ. Une machine qui n’applique pas la moitié d’un
+référentiel connu n’est pas mal configurée : elle est configurée par
+défaut.</p>
+<p><strong>Pourquoi il ne faut pas tout appliquer sur un nœud
+Proxmox.</strong> Un nœud d’hyperviseur n’est pas un serveur applicatif,
+et certains contrôles cassent le cluster. Désactiver la connexion root
+en SSH coupe les échanges entre nœuds et fait perdre le quorum. Activer
+un pare-feu local filtre aussi le trafic interne du cluster, donc le
+quorum, la migration et la gestion de disponibilité. Séparer
+<code>/tmp</code> ou <code>/home</code> n’a aucun sens sur un
+hyperviseur. Le référentiel ignore le rôle de la machine : c’est à
+l’auditeur de trier, et c’est le rôle de la colonne « à vérifier ».</p>
+<p><strong>La correction faite sur ce lab.</strong>
+<code>MaxAuthTries</code> ramené de 6 à 3, vérifié par
+<code>sshd -T</code>, sans interruption de service et sans perte de
+quorum. La directive existait dans le fichier mais était
+<strong>commentée</strong> : elle n’avait aucun effet avant d’être
+décommentée.</p>
+<p><strong>Pour Santélia</strong>, le score sert à prouver aux auditeurs
+— certification HAS, RGPD — que les serveurs sont durcis, et à suivre la
+progression dans le temps.</p>
+<h2 id="linventaire-du-système">10. L’inventaire du système</h2>
+<p>Le module d’inventaire relève régulièrement le matériel, le système,
+les logiciels installés, les ports ouverts, les processus et les cartes
+réseau de chaque machine, puis l’envoie au serveur.</p>
+<p>Sur ce lab, l’inventaire de l’agent 001 remonte <strong>deux cœurs,
+5,8 Go de mémoire, un Intel i5-8500 et le nom d’hôte
+<code>pve-a</code></strong>, sans aucune saisie.</p>
+<p><strong>Pour Santélia</strong>, l’usage est de savoir ce qui tourne
+réellement sur les serveurs sans se connecter à chacun, et de comparer
+avec le scan réseau : un port ouvert vu par l’inventaire et absent du
+scan mérite une explication.</p>
+<h2 id="la-détection-des-vulnérabilités">11. La détection des
+vulnérabilités</h2>
+<p>Le serveur croise l’inventaire des paquets avec une base de CVE tenue
+par Wazuh, téléchargée depuis Internet. Le serveur doit donc avoir un
+accès sortant.</p>
+<figure>
+<img src="figures/fig-40-partie-b-vulnerabilites.png" alt="Détection de vulnérabilités sur l'agent pve-a">
+<figcaption>
+3 vulnérabilités critiques, 20 élevées, 44 moyennes et 8 faibles sur le
+nœud principal, soit 75 détections. Le paquet <code>libxml2</code> en
+concentre 14 à lui seul.
+</figcaption>
+</figure>
+<table>
+<thead>
+<tr>
+<th>Sévérité</th>
+<th>Nombre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Critique</td>
+<td><strong>3</strong></td>
+</tr>
+<tr>
+<td>Élevée</td>
+<td><strong>20</strong></td>
+</tr>
+<tr>
+<td>Moyenne</td>
+<td>44</td>
+</tr>
+<tr>
+<td>Faible</td>
+<td>8</td>
+</tr>
+<tr>
+<td><strong>Total</strong></td>
+<td><strong>75</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Les paquets les plus exposés sont <code>libxml2</code> avec quatorze
+détections, puis la famille <code>gnutls</code> avec quatre chacune.</p>
+<p><strong>Pourquoi Wazuh et OpenVAS ne trouvent pas la même chose, et
+c’est la question à préparer.</strong> Ils ne regardent pas du même
+endroit. OpenVAS observe la machine <strong>depuis le réseau</strong>,
+sans authentification, comme un attaquant : il voit les services
+exposés, les bannières et les protocoles faibles. Wazuh lit l’inventaire
+des paquets <strong>depuis l’intérieur</strong> et le croise avec une
+base de CVE : il voit les failles des logiciels installés, exposés ou
+non.</p>
+<p>La preuve est dans ce lab. OpenVAS a relevé un <strong>algorithme MAC
+faible en SSH</strong>, une faiblesse de configuration que Wazuh ne voit
+pas. Wazuh a relevé <strong>75 CVE sur les paquets</strong>, dont 3
+critiques, qu’OpenVAS n’a pas remontées. Les deux outils sont
+complémentaires, aucun ne remplace l’autre.</p>
+<p><strong>Pour Santélia</strong>, le résultat est une liste de
+correctifs à appliquer par ordre de priorité, avec le paquet
+concerné.</p>
+<hr />
+<h1 id="thème-3-réagir">Thème 3 · Réagir</h1>
+<h2 id="la-surveillance-de-lintégrité-des-fichiers">12. La surveillance
+de l’intégrité des fichiers</h2>
+<p>L’agent calcule une empreinte de chaque fichier surveillé, puis la
+compare à la précédente. Trois modes existent.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Mode</th>
+<th>Comportement</th>
+<th>Coût</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Périodique</td>
+<td>un scan complet toutes les douze heures par défaut</td>
+<td>invisible, mais une modification peut attendre douze heures</td>
+</tr>
+<tr>
+<td><strong>Temps réel</strong></td>
+<td>le noyau prévient l’agent au moment du changement</td>
+<td>une alerte en quelques secondes</td>
+</tr>
+<tr>
+<td>Who-data</td>
+<td>temps réel, plus le nom de l’utilisateur et du programme</td>
+<td>nécessite auditd, plus lourd à mettre en place</td>
+</tr>
+</tbody>
+</table>
+<p>Le mode retenu est le temps réel, sur un dossier dédié. La
+déclaration tient en une ligne, dans le bloc
+<code>&lt;syscheck&gt;</code> de l’agent :</p>
+<pre class="xml"><code>&lt;directories realtime=&quot;yes&quot; report_changes=&quot;yes&quot; check_all=&quot;yes&quot;&gt;/srv/santelia/dossiers&lt;/directories&gt;</code></pre>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Option</th>
+<th>Ce qu’elle apporte</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>realtime="yes"</code></td>
+<td>la modification est signalée à l’instant, pas au prochain scan</td>
+</tr>
+<tr>
+<td><code>report_changes="yes"</code></td>
+<td>l’alerte contient le texte avant et après, donc ce qui a changé</td>
+</tr>
+<tr>
+<td><code>check_all="yes"</code></td>
+<td>tout est vérifié : empreinte, taille, permissions, propriétaire,
+dates</td>
+</tr>
+</tbody>
+</table>
+<p>L’agent confirme les options retenues à son redémarrage :</p>
+<pre><code>$ grep &quot;santelia/dossiers&quot; /var/ossec/logs/ossec.log | tail -2
+
+Monitoring path: &#39;/srv/santelia/dossiers&#39;, with options &#39;size | permissions | owner |
+group | mtime | inode | hash_md5 | hash_sha1 | hash_sha256 | report_changes | realtime&#39;
+Directory set for real time monitoring: &#39;/srv/santelia/dossiers&#39;</code></pre>
+<p><strong>L’option qui change tout est
+<code>report_changes</code>.</strong> Sans elle, on sait qu’un fichier a
+bougé. Avec elle, on sait quelle valeur a été remplacée. Sur un fichier
+de configuration d’accès, c’est la différence entre constater et
+enquêter.</p>
+<h2 id="ce-que-produit-la-surveillance">13. Ce que produit la
+surveillance</h2>
+<p>Trois actions possibles sur un fichier, trois alertes distinctes,
+trois niveaux de gravité.</p>
+<figure>
+<img src="figures/fig-33-wazuh-alertes-550-554-553.png" alt="Les trois alertes de surveillance de fichiers dans le tableau de bord">
+<figcaption>
+Trois actions, trois alertes en six secondes : modification, ajout,
+suppression.
+</figcaption>
+</figure>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>Règle</th>
+<th>Sens</th>
+<th>Niveau</th>
+<th>Pourquoi ce niveau</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>554</strong></td>
+<td>fichier ajouté</td>
+<td>5</td>
+<td>un fichier de plus n’est pas suspect en soi</td>
+</tr>
+<tr>
+<td><strong>550</strong></td>
+<td>fichier modifié</td>
+<td><strong>7</strong></td>
+<td>toucher au contenu est plus grave qu’en créer un</td>
+</tr>
+<tr>
+<td><strong>553</strong></td>
+<td>fichier supprimé</td>
+<td><strong>7</strong></td>
+<td>la suppression peut effacer une trace</td>
+</tr>
+</tbody>
+</table>
+<p>Le détail de l’alerte 550 montre le contenu avant et après grâce à
+<code>report_changes</code> :</p>
+<figure>
+<img src="figures/fig-34-wazuh-alerte-550-diff.png" alt="Détail de l'alerte 550 avec le champ syscheck.diff">
+<figcaption>
+Le champ <code>syscheck.diff</code> donne l’ancienne et la nouvelle
+valeur du fichier.
+</figcaption>
+</figure>
+<p>La même alerte porte la technique <strong>T1565.001 — Stored Data
+Manipulation</strong>, tactique <strong>Impact</strong>, ainsi que les
+étiquettes RGPD, NIST 800-53 et PCI DSS.</p>
+<p><strong>Pour Santélia</strong>, c’est le module qui prépare la
+gestion d’incident : repérer la modification d’un fichier de
+configuration sensible, ou des centaines de fichiers patients modifiés
+d’un coup — la signature d’un rançongiciel.</p>
+<h2 id="la-réponse-active">14. La réponse active</h2>
+<p>Le serveur voit une alerte, décide, et ordonne à l’agent d’exécuter
+une commande. Ici : <code>firewall-drop</code>, qui ajoute une règle de
+pare-feu bloquant l’adresse source.</p>
+<p>Bloc ajouté dans la configuration du serveur, avant la dernière
+balise <code>&lt;/ossec_config&gt;</code> :</p>
+<pre class="xml"><code>&lt;active-response&gt;
+  &lt;disabled&gt;no&lt;/disabled&gt;
+  &lt;command&gt;firewall-drop&lt;/command&gt;
+  &lt;location&gt;local&lt;/location&gt;
+  &lt;rules_id&gt;5763&lt;/rules_id&gt;
+  &lt;timeout&gt;180&lt;/timeout&gt;
+&lt;/active-response&gt;</code></pre>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Balise</th>
+<th>Ce qu’elle décide</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>command</code></td>
+<td>l’action exécutée, ici un blocage de pare-feu</td>
+</tr>
+<tr>
+<td><code>location local</code></td>
+<td>l’action s’exécute <strong>sur la machine attaquée</strong>, pas
+ailleurs</td>
+</tr>
+<tr>
+<td><code>rules_id</code></td>
+<td>les alertes qui déclenchent l’action — on ne réagit pas à tout</td>
+</tr>
+<tr>
+<td><code>timeout</code></td>
+<td>la durée avant annulation automatique</td>
+</tr>
+</tbody>
+</table>
+<p><strong>La décision est centralisée, l’exécution est locale.</strong>
+Le serveur ne touche jamais au pare-feu de la machine visée : il envoie
+un ordre, et c’est l’agent qui agit.</p>
+<p><strong>Une seule règle, pas trois.</strong> Le déclenchement sur
+<code>5763</code> seule, et non sur un ensemble, évite deux réponses
+actives concurrentes. Ce point a coûté une heure de mise au point, il
+est détaillé plus bas.</p>
+<p><strong>Le timeout n’est pas une minuterie locale.</strong> À
+l’expiration, c’est le serveur qui renvoie une seconde commande, avec le
+paramètre <code>delete</code>. Si le serveur tombe entre la pose et le
+retrait, le blocage reste en place indéfiniment.</p>
+<h2 id="la-mesure">15. La mesure</h2>
+<p>Une attaque par force brute est lancée depuis la station d’audit :
+dix mots de passe, quatre connexions parallèles, contre le compte
+<code>root</code> du nœud principal.</p>
+<pre><code>$ hydra -l root -P /tmp/mdp.txt -t 4 ssh://192.168.1.151
+
+Hydra v9.7 starting at 2026-12-07 15:01:16
+[DATA] max 4 tasks per 1 server, overall 4 tasks, 10 login tries (l:1/p:10)
+[DATA] attacking ssh://192.168.1.151:22/</code></pre>
+<p>Le nœud porte <code>MaxAuthTries 3</code> depuis l’audit de sécurité
+du cluster : après trois refus, sshd coupe la session, ce qui produit la
+règle 5763 en niveau 10. Les deux chantiers se répondent, le
+durcissement rend la détection plus rapide.</p>
+<table>
+<thead>
+<tr>
+<th>Heure</th>
+<th>Événement</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><strong>15:12:22</strong></td>
+<td>attaque lancée depuis la station d’audit</td>
+</tr>
+<tr>
+<td><strong>15:12:24</strong></td>
+<td>règle 5763 : force brute détectée, niveau 10</td>
+</tr>
+<tr>
+<td><strong>15:12:26</strong></td>
+<td>blocage exécuté sur la machine</td>
+</tr>
+<tr>
+<td><strong>15:15:26</strong></td>
+<td>blocage levé automatiquement</td>
+</tr>
+<tr>
+<td><strong>15:15:38</strong></td>
+<td>contrôle : plus aucune règle</td>
+</tr>
+</tbody>
+</table>
+<p>Le blocage, constaté directement sur la machine :</p>
+<pre><code>$ iptables -S INPUT | grep 192.168.1.245
+-A INPUT -s 192.168.1.245/32 -j DROP</code></pre>
+<p>Trois minutes plus tard, sans aucune intervention :</p>
+<pre><code>$ iptables -S INPUT | grep 192.168.1.245
+(aucune ligne)</code></pre>
+<p>Et côté plateforme, la décision est enregistrée :</p>
+<figure>
+<img src="figures/fig-35-wazuh-blocage-wazuh.png" alt="Alerte de blocage dans le tableau de bord Wazuh">
+<figcaption>
+La règle 651 « Host Blocked by firewall-drop Active Response » apparaît
+deux secondes après la détection.
+</figcaption>
+</figure>
+<table>
+<thead>
+<tr>
+<th>Indicateur</th>
+<th>Valeur</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Délai entre l’attaque et le blocage</td>
+<td><strong>4 secondes</strong></td>
+</tr>
+<tr>
+<td>Durée du blocage</td>
+<td><strong>180 secondes</strong></td>
+</tr>
+<tr>
+<td>Décision humaine nécessaire</td>
+<td><strong>aucune</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Le journal de réponse active confirme la mécanique.</strong>
+À la pose, l’agent reçoit une commande <code>add</code> avec l’alerte
+qui l’a déclenchée. À l’expiration, il reçoit une commande
+<code>delete</code> portant la même alerte, et retire la règle. Le
+serveur pilote les deux extrémités.</p>
+<hr />
+<h1 id="les-six-modules-complémentaires">Les six modules
+complémentaires</h1>
+<p>Ces modules ne sont explorés par aucun des trois groupes, mais ils
+peuvent être cités à l’oral. Trois sont démontrés ici, un est documenté
+comme capacité, deux sont annoncés comme des écarts.</p>
+<h2 id="détection-de-rootkits-et-de-logiciels-malveillants">16.
+Détection de rootkits et de logiciels malveillants</h2>
+<p>Rootcheck cherche un état <strong>anormal qui n’a jamais
+bougé</strong>. Un rootkit installé il y a six mois ne déclenchera
+jamais d’alerte d’intégrité, puisque plus rien ne change. Là où la
+surveillance d’intégrité observe les changements, Rootcheck compare la
+machine à des signatures et vérifie des cohérences système. Wazuh peut
+aussi s’appuyer sur VirusTotal, YARA, ou les journaux d’un
+antivirus.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Relevé</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Activation</td>
+<td><code>disabled no</code>, module actif</td>
+</tr>
+<tr>
+<td>Contrôles</td>
+<td>huit sur huit : fichiers, chevaux de Troie, périphériques,
+cohérences système, processus, ports, interfaces</td>
+</tr>
+<tr>
+<td>Signatures</td>
+<td>deux listes chargées, rootkits connus et chevaux de Troie</td>
+</tr>
+<tr>
+<td>Fréquence</td>
+<td><strong>43 200 secondes, soit douze heures</strong></td>
+</tr>
+<tr>
+<td>Exécution constatée</td>
+<td>démarrage <strong>01:25:23</strong>, fin
+<strong>01:25:46</strong></td>
+</tr>
+<tr>
+<td>Durée d’un scan complet</td>
+<td><strong>23 secondes</strong></td>
+</tr>
+<tr>
+<td>Alertes produites</td>
+<td><strong>aucune</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Deux lectures.</strong> Le module vit : il scanne réellement,
+et il scanne au démarrage. Mais sa fenêtre d’aveuglement est de douze
+heures, le temps pour une compromission d’agir et d’effacer ses traces.
+Or un scan complet coûte <strong>23 secondes</strong> : passer à une
+fréquence horaire est une préconisation chiffrée, pas une intuition.</p>
+<p><strong>Pour Santélia</strong>, c’est le module qui répond à « et si
+quelqu’un s’était installé avant nous ».</p>
+<h2 id="surveillance-de-commandes">17. Surveillance de commandes</h2>
+<p>Wazuh exécute une commande à intervalle régulier, lit sa sortie, et
+signale un changement. Le résultat est traité comme une ligne de
+journal.</p>
+<p>Trois commandes sont déclarées d’usine, toutes les six minutes :
+<code>df -P</code>, un <code>netstat -tulpn</code> filtré, et
+<code>last -n 20</code>.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Commande déclarée</th>
+<th>État réel</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>df -P</code></td>
+<td>binaire présent, sortie stable, aucune alerte</td>
+</tr>
+<tr>
+<td><code>netstat -tulpn</code></td>
+<td><strong>le binaire <code>netstat</code> n’existe pas dans
+l’image</strong></td>
+</tr>
+<tr>
+<td><code>last -n 20</code></td>
+<td><strong>le binaire <code>last</code> n’existe pas dans
+l’image</strong></td>
+</tr>
+</tbody>
+</table>
+<p>Le contrôle est sans appel :</p>
+<pre><code>$ docker exec single-node-wazuh.manager-1 sh -c &quot;command -v df; command -v last; command -v netstat&quot;
+/usr/bin/df</code></pre>
+<p>Seul <code>df</code> répond. Les deux autres sont exécutées dans le
+vide à chaque passage, depuis l’installation, sans qu’aucune erreur ne
+remonte.</p>
+<p><strong>Le constat à retenir :</strong> une surveillance qui a l’air
+branchée est plus dangereuse qu’une surveillance absente, parce que
+personne ne va la vérifier.</p>
+<h3 id="lessai-mené">L’essai mené</h3>
+<p>Un quatrième bloc a été ajouté sur une commande dont la sortie peut
+varier, à soixante secondes d’intervalle.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Étape</th>
+<th>Résultat</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Bloc écrit dans le fichier du dépôt</td>
+<td>présent, vérifié</td>
+</tr>
+<tr>
+<td><code>docker compose restart</code></td>
+<td><strong>sans effet</strong></td>
+</tr>
+<tr>
+<td><code>wazuh-control restart</code></td>
+<td><strong>sans effet</strong>, le fichier est réinitialisé</td>
+</tr>
+<tr>
+<td><code>--force-recreate</code></td>
+<td><strong>bloc chargé</strong>, ligne de journal à l’appui</td>
+</tr>
+<tr>
+<td>Changement provoqué dans <code>/tmp</code></td>
+<td><strong>aucune alerte, aucune archive</strong></td>
+</tr>
+</tbody>
+</table>
+<p>La ligne qui vaut preuve de chargement :</p>
+<pre><code>2026/12/10 01:52:35 wazuh-logcollector: INFO: Monitoring output of command(60): find /tmp -name &#39;wazuh-tp-*&#39; | wc -l</code></pre>
+<p><strong>Ce que l’essai démontre, et ce qu’il ne démontre
+pas.</strong> Le module est déclaré, chargé et planifié. Mais un
+changement de sortie ne produit par défaut <strong>ni alerte ni
+archive</strong> : l’événement est classé à un niveau qui ne remonte
+pas, et l’archivage complet n’est pas activé. Pour obtenir une alerte,
+il faut une règle qui lui donne un niveau.</p>
+<p><strong>Conclusion honnête :</strong> le module détecte, mais il ne
+réveille personne sans règle ni archivage.</p>
+<h3 id="le-piège-dexploitation-payé-en-direct">Le piège d’exploitation,
+payé en direct</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Commande</th>
+<th>Effet sur la configuration</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>docker compose restart</code></td>
+<td>relance les services sur la <strong>copie</strong> faite à la
+création</td>
+</tr>
+<tr>
+<td><code>wazuh-control restart</code></td>
+<td>réinitialise le fichier depuis la source</td>
+</tr>
+<tr>
+<td><code>docker compose up -d --force-recreate</code></td>
+<td><strong>relit la source</strong>, seule méthode effective</td>
+</tr>
+</tbody>
+</table>
+<p>Modifier la configuration à l’intérieur du conteneur ne sert à rien :
+elle est réécrite. Il faut modifier le fichier du dépôt, puis
+<strong>recréer</strong> le conteneur. C’est l’écart entre « ce que j’ai
+écrit » et « ce qui est appliqué », celui qui fait échouer une mise en
+production.</p>
+<p><strong>Pour Santélia</strong>, l’usage visé est d’être prévenu si un
+nouveau port s’ouvre sur un serveur.</p>
+<h2 id="conformité-réglementaire">18. Conformité réglementaire</h2>
+<p>Chaque règle porte des étiquettes de conformité, et le tableau de
+bord a un module par référentiel. Rien à configurer, l’information est
+déjà dans les alertes.</p>
+<table>
+<thead>
+<tr>
+<th>Référentiel</th>
+<th>Ce qu’il couvre</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>RGPD</td>
+<td>données personnelles, et ici des données de santé</td>
+</tr>
+<tr>
+<td>PCI DSS</td>
+<td>données de carte bancaire</td>
+</tr>
+<tr>
+<td>NIST 800-53</td>
+<td>référentiel américain de sécurité</td>
+</tr>
+<tr>
+<td>TSC</td>
+<td>critères de confiance</td>
+</tr>
+<tr>
+<td>HIPAA</td>
+<td>données de santé, cadre américain</td>
+</tr>
+</tbody>
+</table>
+<p>L’audit de configuration du thème 2 produit la même matière par un
+autre chemin : un contrôle CIS satisfait est une preuve, et son
+étiquette réglementaire la rend opposable.</p>
+<p><strong>Pour Santélia</strong>, le sujet dépasse le RGPD :
+l’hébergement de données de santé en France relève de la certification
+<strong>HDS</strong>. C’est un argument à connaître, même s’il sort du
+périmètre technique du projet.</p>
+<h2 id="cloud-et-conteneurs">19. Cloud et conteneurs</h2>
+<p>Des modules du serveur ou de l’agent lisent les journaux des services
+en ligne par leur interface de programmation : AWS, Azure, Google Cloud,
+Microsoft 365, GitHub, Docker.</p>
+<p><strong>Preuve disponible : aucune.</strong> Il n’y a pas de compte
+cloud dans ce lab. Le module se présente comme une capacité disponible,
+hors du périmètre du projet, le cahier des charges excluant toute
+migration cloud.</p>
+<p><strong>Pour Santélia</strong>, l’usage serait de surveiller
+Microsoft 365 si la messagerie y est hébergée.</p>
+<h2 id="intégrations-et-notifications">20. Intégrations et
+notifications</h2>
+<p>Le serveur appelle un outil externe pour les alertes au-dessus d’un
+niveau choisi : courriel, Slack, PagerDuty, VirusTotal, ou un outil
+d’automatisation de la réponse. L’interface de programmation permet
+aussi de piloter Wazuh par script.</p>
+<p><strong>Preuve disponible : aucune, et c’est un écart assumé. Aucune
+notification n’est configurée : l’alerte s’arrête à
+l’écran.</strong></p>
+<p><strong>Pourquoi c’est le module le plus important des six.</strong>
+La chaîne complète est : détecter, puis <strong>alerter un
+humain</strong>, puis agir. Ce lab va jusqu’à l’action pour la réponse
+active, mais le maillon de la notification manque. Un outil de détection
+qui n’avertit personne ne réduit pas la panne, il produit un journal que
+quelqu’un lira après coup.</p>
+<p><strong>Pour Santélia</strong>, l’usage serait un courriel à
+l’astreinte pour toute alerte de niveau 12 ou plus.</p>
+<h2 id="gestion-centralisée-des-agents">21. Gestion centralisée des
+agents</h2>
+<p>Les agents sont rangés dans des groupes — serveurs web, hyperviseurs
+— et chaque groupe reçoit un fichier de configuration commun, poussé par
+le serveur.</p>
+<figure>
+<img src="figures/fig-37-partie-b-agent-actif.png" alt="Fiche de l'agent 001, actif, avec son inventaire système">
+<figcaption>
+L’agent 001 sur le nœud principal : actif, inventaire remonté seul, et
+date d’enregistrement au 10 décembre à 02:26:03.
+</figcaption>
+</figure>
+<table>
+<thead>
+<tr>
+<th>Élément</th>
+<th>Relevé</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Agent</td>
+<td><strong>001</strong>, sur le nœud principal</td>
+</tr>
+<tr>
+<td>État</td>
+<td><strong>active</strong></td>
+</tr>
+<tr>
+<td>Système</td>
+<td>Debian GNU/Linux 12, Wazuh v4.14.0</td>
+</tr>
+<tr>
+<td>Inventaire</td>
+<td>2 cœurs, 5,8 Go, Intel i5-8500, nom d’hôte <code>pve-a</code></td>
+</tr>
+<tr>
+<td>Enregistrement</td>
+<td><strong>10 décembre 2026 à 02:26:03</strong></td>
+</tr>
+</tbody>
+</table>
+<p><strong>Ce que la fiche affiche, et ce qu’elle n’affiche
+pas.</strong> L’interface montre <strong>192.168.1.151</strong>, la
+dernière adresse connue de l’agent, et non la restriction d’enrôlement.
+Celle-ci se lit sur le serveur, et vaut <code>any</code> :</p>
+<pre><code>$ docker exec single-node-wazuh.manager-1 /var/ossec/bin/agent_control -l
+
+  ID: 000, Name: wazuh.manager (server), IP: 127.0.0.1, Active/Local
+  ID: 001, Name: pve-a, IP: any, Active</code></pre>
+<p><strong>Le point de vigilance.</strong> L’enrôlement n’est pas
+authentifié : un agent peut se déclarer depuis n’importe quelle machine
+du réseau, et un attaquant pourrait injecter de faux journaux pour
+masquer son activité.</p>
+<p><strong>Le comportement après reconstruction.</strong> La pile a été
+arrêtée, les conteneurs supprimés puis recréés. L’agent est revenu actif
+de lui-même, mais la date d’enregistrement prouve qu’il s’est
+<strong>réenrôlé</strong> le 10 décembre à 02:26. La formulation juste
+est donc : <strong>l’agent se réenrôle seul quand le serveur perd son
+registre</strong>, sans intervention sur la machine. C’est une propriété
+d’exploitation réelle, qui évite de repasser sur chaque serveur après
+une reconstruction.</p>
+<p><strong>Pour Santélia</strong>, une configuration pour les trois
+nœuds Proxmox, une autre pour les machines applicatives, sans
+visite.</p>
+<h2 id="couverture-des-six-modules">22. Couverture des six modules</h2>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr>
+<th>Module</th>
+<th>Ce qu’il apporte</th>
+<th>Preuve</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Rootkits</td>
+<td>Recherche de compromission, 23 s par scan</td>
+<td><strong>Relevé</strong> : huit contrôles, 43 200 s</td>
+</tr>
+<tr>
+<td>Commandes</td>
+<td>N’importe quelle commande devient un signal</td>
+<td><strong>Relevé</strong> : trois blocs dont deux morts</td>
+</tr>
+<tr>
+<td>Conformité</td>
+<td>Des preuves opposables par référentiel</td>
+<td><strong>Capture</strong> : étiquettes RGPD, NIST, PCI DSS</td>
+</tr>
+<tr>
+<td>Cloud</td>
+<td>Capacité hors périmètre</td>
+<td><strong>Aucune</strong>, annoncé comme tel</td>
+</tr>
+<tr>
+<td>Intégrations</td>
+<td>Sortir l’alerte de l’écran</td>
+<td><strong>Aucune</strong>, écart identifié</td>
+</tr>
+<tr>
+<td>Agents</td>
+<td>Enrôlement, inventaire, réenrôlement automatique</td>
+<td><strong>Capture</strong> : agent 001</td>
+</tr>
+</tbody>
+</table>
+<h2 id="les-trois-constats-de-terrain">23. Les trois constats de
+terrain</h2>
+<p>Aucun ne figure dans une documentation officielle.</p>
+<p><strong>1. Deux blocs de surveillance sur trois exécutent une
+commande absente de l’image.</strong> Le serveur les déclare, les
+planifie, et n’obtient jamais rien.</p>
+<p><strong>2. Modifier la configuration du conteneur ne sert à
+rien.</strong> Le fichier est réécrit à chaque démarrage des services.
+Seule la recréation fait relire le fichier du dépôt.</p>
+<p><strong>3. Un changement de sortie de commande ne produit ni alerte
+ni archive.</strong> Le module détecte, mais ne notifie pas, et ne
+laisse aucune trace.</p>
+<hr />
+<h2 id="les-six-réponses-aux-questions-croisées">24. Les six réponses
+aux questions croisées</h2>
+<p><strong>DÉTECTER — 1. Différence entre règle simple, enfant et
+corrélation ?</strong> La simple reconnaît un type de ligne sans rien
+hériter, par exemple la 5710 sur un « Invalid user ». L’enfant hérite
+d’une règle parente par <code>&lt;if_sid&gt;</code> et ajoute une
+condition : la 100100 hérite de la 5710 et ne se déclenche que sur un
+compte d’administration inexistant. La corrélation ne regarde pas une
+ligne mais une répétition : la 100101 compte quatre 100100 en soixante
+secondes, avec <code>frequency</code>, <code>timeframe</code> et
+<code>&lt;same_srcip /&gt;</code>. Reconnaître, préciser, compter.</p>
+<p><strong>DÉTECTER — 2. À quoi sert <code>wazuh-logtest</code>, et
+pourquoi avant de redémarrer ?</strong> Il rejoue une ligne de journal
+dans le moteur de règles et affiche les trois phases : décodage,
+prétraitement, correspondance. On l’utilise avant de redémarrer parce
+qu’une règle mal formée dans <code>local_rules.xml</code> peut empêcher
+le serveur de démarrer, ou pire, rester sans effet sans le signaler. Il
+valide sans interrompre le service ni lancer la moindre attaque.</p>
+<p><strong>DÉTECTER — 3. Que signifie T1110 dans MITRE ATT&amp;CK
+?</strong> <strong>Brute Force</strong>, rattachée à la tactique
+<strong>Credential Access</strong>. Le catalogue y range les essais
+systématiques d’identifiants : devinette de mot de passe, cassage hors
+ligne, pulvérisation sur plusieurs comptes, réutilisation d’identifiants
+fuités. Dans ce lab, la force brute du 3 décembre a produit 21 échecs et
+18 occurrences de Credential Access.</p>
+<p><strong>CONTRÔLER — 1. Qu’est-ce qu’un benchmark CIS, et que mesure
+le score SCA ?</strong> Un guide de durcissement public et versionné
+pour un système donné, ici le CIS Debian Linux 12 v1.1.0 : une liste de
+contrôles vérifiables, chacun avec sa justification et sa remédiation.
+Le score est le pourcentage de contrôles satisfaits parmi ceux
+réellement applicables : 74 satisfaits, 111 échoués, 22 sans objet, soit
+40 % calculés sur 185 contrôles et non sur les 207 du référentiel.</p>
+<p><strong>CONTRÔLER — 2. Pourquoi ne pas appliquer toutes les
+recommandations SCA sur un nœud Proxmox ?</strong> Parce qu’un nœud
+d’hyperviseur n’est pas un serveur applicatif, et que certains contrôles
+cassent le cluster. Désactiver la connexion root en SSH coupe les
+échanges entre nœuds et fait perdre le quorum. Activer un pare-feu local
+filtre aussi le trafic interne du cluster. Séparer <code>/tmp</code> ou
+<code>/home</code> n’a aucun sens sur un hyperviseur. Le référentiel
+ignore le rôle de la machine, c’est à l’auditeur de trier.</p>
+<p><strong>CONTRÔLER — 3. Pourquoi Wazuh et OpenVAS ne trouvent-ils pas
+les mêmes vulnérabilités ?</strong> Ils ne regardent pas du même
+endroit. OpenVAS observe la machine depuis le réseau, sans
+authentification, comme un attaquant : services exposés, bannières,
+protocoles faibles. Wazuh lit l’inventaire des paquets depuis
+l’intérieur et le croise avec une base de CVE : il voit les failles des
+logiciels installés, exposés ou non. La preuve est dans ce lab : OpenVAS
+a relevé un algorithme MAC faible en SSH, que Wazuh ne voit pas ; Wazuh
+a relevé 75 CVE sur les paquets, dont 3 critiques, qu’OpenVAS n’a pas
+remontées.</p>
+<hr />
+<h2 id="points-de-vigilance">25. Points de vigilance</h2>
+<table>
+<colgroup>
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+<col style="width: 25%" />
+</colgroup>
+<thead>
+<tr>
+<th>#</th>
+<th>Constat</th>
+<th>Conséquence</th>
+<th>Mesure appliquée</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><strong>Deux règles de déclenchement produisent deux réponses
+actives concurrentes</strong></td>
+<td>la seconde annule la première, et le blocage n’a pas lieu</td>
+<td><strong>une seule règle de corrélation par réponse
+active</strong></td>
+</tr>
+<tr>
+<td>2</td>
+<td>La règle 651 prouve que le binaire a été appelé, pas que le blocage
+a eu lieu</td>
+<td>un blocage annoncé mais inexistant donne un faux sentiment de
+protection</td>
+<td>contrôle systématique sur la machine avec
+<code>iptables -S</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td>Le retrait du blocage est une commande envoyée par le serveur</td>
+<td>si le serveur tombe après la pose, le blocage reste
+indéfiniment</td>
+<td>contrôle manuel du pare-feu après chaque essai</td>
+</tr>
+<tr>
+<td>4</td>
+<td>Un blocage automatique ne distingue pas un attaquant d’un
+utilisateur légitime</td>
+<td>une fausse alerte coupe un accès en production</td>
+<td>délai court, blocage limité à une adresse</td>
+</tr>
+<tr>
+<td>5</td>
+<td>L’agent exécute la commande sous le compte root</td>
+<td>un ordre détourné agit avec les droits de l’agent</td>
+<td>filtrer l’accès au port de l’agent, et le chiffrer</td>
+</tr>
+<tr>
+<td>6</td>
+<td><strong>L’agent accepte un enrôlement depuis n’importe quelle
+adresse</strong></td>
+<td>un attaquant peut injecter de faux journaux</td>
+<td>filtrage et chiffrement du port d’enrôlement</td>
+</tr>
+<tr>
+<td>7</td>
+<td><strong>L’indexeur est publié sur toutes les interfaces par la
+composition officielle</strong></td>
+<td>l’historique complet des journaux est exposé au réseau</td>
+<td>publication ramenée à la boucle locale</td>
+</tr>
+<tr>
+<td>8</td>
+<td><strong>Deux blocs de surveillance de commandes appellent un binaire
+absent</strong></td>
+<td>déclarés, planifiés, et jamais exécutés</td>
+<td>contrôle de l’existence du binaire avant déclaration</td>
+</tr>
+<tr>
+<td>9</td>
+<td><strong>Modifier la configuration dans le conteneur ne sert à
+rien</strong></td>
+<td>le fichier est réécrit à chaque démarrage</td>
+<td>modifier le fichier du dépôt, puis recréer</td>
+</tr>
+<tr>
+<td>10</td>
+<td>Aucune notification n’est configurée</td>
+<td>l’alerte s’arrête à l’écran</td>
+<td>module des intégrations à mettre en œuvre</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Le n° 1 a coûté le plus cher, et il n’est dans aucune
+documentation.</strong> Avec <code>rules_id</code> réglé sur trois
+identifiants dont une règle à déclenchement multiple, l’attaque a
+produit deux alertes simultanées. Le journal de réponse active montre
+alors deux <code>add</code> suivis de deux <code>abort</code> : le
+gestionnaire a annulé les deux exécutions, et le pare-feu est resté
+vide. Pendant ce temps, la console affichait « Host Blocked ».</p>
+<p>Réduire la cible à une seule règle de corrélation a suffi : une
+alerte, un déclenchement, une règle de pare-feu posée.</p>
+<p><strong>Le n° 2 en découle.</strong> Un tableau de bord n’est pas une
+preuve d’effet. Il rapporte ce que le binaire a dit, pas ce que le
+système a fait.</p>
+<p><strong>Le n° 4 est le plus délicat à assumer.</strong> Une réponse
+automatique est une décision prise sans humain : elle peut se tromper.
+Le délai court et le blocage d’une seule adresse sont ce qui rend
+l’erreur réversible.</p>
+<hr />
+<h2 id="ce-que-cette-brique-apporte-au-dossier">26. Ce que cette brique
+apporte au dossier</h2>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr>
+<th>Apport</th>
+<th>Détail</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Une chaîne complète</td>
+<td>détecter, contrôler l’état de la machine, puis agir sans humain</td>
+</tr>
+<tr>
+<td>Une détection qui va jusqu’à l’action</td>
+<td>l’alerte produit un effet mesurable et réversible</td>
+</tr>
+<tr>
+<td>La preuve du retour à la normale</td>
+<td>le blocage est levé seul, et le contrôle le confirme</td>
+</tr>
+<tr>
+<td>Une couverture réglementaire affichée</td>
+<td>RGPD, NIST 800-53, PCI DSS dans les alertes</td>
+</tr>
+<tr>
+<td>Un lien direct avec la gestion d’incident</td>
+<td>la réponse active est le premier acte réflexe d’une procédure</td>
+</tr>
+<tr>
+<td>Trois constats introuvables ailleurs</td>
+<td>binaire absent, configuration écrasée, événement non archivé</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Le lien avec Santélia est immédiat.</strong> Le client a
+connu six heures de blocage. Une attaque par force brute sur un serveur
+de clinique serait ici détectée en deux secondes et bloquée en quatre,
+sans attendre qu’un technicien prenne la main. Et le retour automatique
+évite qu’une mesure de protection ne devienne elle-même une panne.</p>
+<hr />
+<h2 id="reproduire-lessai">27. Reproduire l’essai</h2>
+<p>Le protocole tient en cinq minutes, sur une machine surveillée par un
+agent Wazuh. Les adresses sont celles de ce lab, à adapter.</p>
+<p><strong>1. Créer le dossier et son fichier témoin</strong></p>
+<pre class="bash"><code>mkdir -p /srv/santelia/dossiers
+echo &quot;acces_admin=192.168.1.1&quot; &gt; /srv/santelia/dossiers/config_acces.txt</code></pre>
+<p><strong>2. Déclarer la surveillance</strong></p>
+<p>Dans <code>/var/ossec/etc/ossec.conf</code>, à l’intérieur du bloc
+<code>&lt;syscheck&gt;</code> :</p>
+<pre class="xml"><code>&lt;directories realtime=&quot;yes&quot; report_changes=&quot;yes&quot; check_all=&quot;yes&quot;&gt;/srv/santelia/dossiers&lt;/directories&gt;</code></pre>
+<p><strong>3. Redémarrer l’agent</strong></p>
+<pre class="bash"><code>systemctl restart wazuh-agent</code></pre>
+<p><strong>4. Modifier le fichier</strong></p>
+<pre class="bash"><code>echo &quot;acces_admin=192.168.1.50&quot; &gt; /srv/santelia/dossiers/config_acces.txt</code></pre>
+<p><strong>5. Lire l’alerte</strong></p>
+<p>Dans le tableau de bord, module Threat Hunting, filtre
+<code>rule.id:550</code>. <strong>Attendu :</strong> la règle 550, avec
+le contenu avant et après grâce à <code>report_changes</code>.</p>
+<p><strong>Si rien n’apparaît</strong>, trois vérifications dans cet
+ordre : la plage de temps affichée dans l’interface, puis le journal de
+l’agent avec <code>grep dossiers /var/ossec/logs/ossec.log</code>, puis
+la présence de la ligne dans <code>ossec.conf</code>.</p>
+<p><strong>Pour aller jusqu’au blocage</strong>, il faut configurer la
+réponse active sur le serveur puis attaquer depuis une station dédiée.
+Attention : un blocage mal maîtrisé coupe un accès. Dans le doute, la
+règle se retire à la main avec
+<code>iptables -D INPUT -s &lt;adresse&gt; -j DROP</code>.</p>
+<hr />
+<h2 id="trois-questions-fréquentes">28. Trois questions fréquentes</h2>
+<p><strong>Quelle différence entre surveillance périodique et temps réel
+?</strong> Le mode périodique refait un scan complet toutes les douze
+heures : une modification peut rester invisible tout ce temps. Le temps
+réel s’appuie sur le noyau, qui prévient l’agent au moment du
+changement, et l’alerte part en quelques secondes.</p>
+<p><strong>Comment fonctionne la réponse active, et à quoi sert le délai
+?</strong> Le serveur reçoit l’alerte, décide, et envoie un ordre à
+l’agent de la machine attaquée. L’agent exécute le binaire, qui ajoute
+une règle de pare-feu. Le délai évite un blocage définitif : à
+l’expiration, le serveur renvoie une seconde commande avec le paramètre
+<code>delete</code>.</p>
+<p><strong>Quel est le risque, et comment le limiter ?</strong> Le
+blocage peut viser un utilisateur légitime ou une machine
+d’administration, ce qui coupe un accès en production. On le limite par
+un délai court, un blocage portant sur une seule adresse, et un contrôle
+systématique du pare-feu. Et on ne déclenche jamais l’action depuis la
+machine qui sert à administrer.</p>
+<hr />
+<h2 id="annexe-a-relevés-bruts">Annexe A — Relevés bruts</h2>
+<h3 id="a.1-architecture-et-ports">A.1 Architecture et ports</h3>
+<pre><code>manager   466.7MiB / 15.51GiB
+dashboard 177.6MiB / 15.51GiB
+indexer   1.583GiB / 15.51GiB
+
+LISTEN  0.0.0.0:8444      tableau de bord
+LISTEN  0.0.0.0:1515      enrôlement des agents
+LISTEN  0.0.0.0:1514      événements des agents
+LISTEN  127.0.0.1:9200    indexeur, boucle locale
+LISTEN  0.0.0.0:55000     API</code></pre>
+<h3 id="a.2-configuration-de-la-surveillance">A.2 Configuration de la
+surveillance</h3>
+<pre><code>Monitoring path: &#39;/srv/santelia/dossiers&#39;, with options &#39;size | permissions | owner |
+group | mtime | inode | hash_md5 | hash_sha1 | hash_sha256 | report_changes | realtime&#39;
+Directory set for real time monitoring: &#39;/srv/santelia/dossiers&#39;</code></pre>
+<h3 id="a.3-configuration-de-la-réponse-active">A.3 Configuration de la
+réponse active</h3>
+<pre><code>&lt;active-response&gt;
+  &lt;disabled&gt;no&lt;/disabled&gt;
+  &lt;command&gt;firewall-drop&lt;/command&gt;
+  &lt;location&gt;local&lt;/location&gt;
+  &lt;rules_id&gt;5763&lt;/rules_id&gt;
+  &lt;timeout&gt;180&lt;/timeout&gt;
+&lt;/active-response&gt;</code></pre>
+<h3 id="a.4-alertes-de-surveillance-de-fichiers">A.4 Alertes de
+surveillance de fichiers</h3>
+<pre><code>14:41:51  rule 550  Integrity checksum changed.           level 7
+14:41:54  rule 554  File added to the system.             level 5
+14:41:57  rule 553  File deleted.                         level 7</code></pre>
+<p>Contenu du champ <code>syscheck.diff</code> de l’alerte 550 :</p>
+<pre><code>1c1
+&lt; acces_admin=192.168.1.1
+---
+&gt; acces_admin=192.168.1.50</code></pre>
+<h3 id="a.5-journal-de-réponse-active">A.5 Journal de réponse
+active</h3>
+<pre><code>15:12:26  firewall-drop: Starting
+15:12:26  ... &quot;command&quot;:&quot;add&quot; ... &quot;id&quot;:&quot;5763&quot; ... &quot;srcip&quot;:&quot;192.168.1.245&quot;
+15:12:26  firewall-drop: Ended
+
+15:15:26  firewall-drop: Starting
+15:15:26  ... &quot;command&quot;:&quot;delete&quot; ... &quot;id&quot;:&quot;5763&quot;
+15:15:26  firewall-drop: Ended</code></pre>
+<h3 id="a.6-conformité-et-vulnérabilités">A.6 Conformité et
+vulnérabilités</h3>
+<pre><code>Référentiel : Center for Internet Security Debian Linux 12 Benchmark v1.1.0
+Réussies    : 74
+Échouées    : 111
+Sans objet  : 22
+Score       : 40 %
+
+Vulnérabilités : 3 critiques · 20 élevées · 44 moyennes · 8 faibles
+Paquets les plus exposés : libxml2 (14) · gnutls-bin (4) · libgnutls30 (4)</code></pre>
+<h3 id="a.7-modules-complémentaires">A.7 Modules complémentaires</h3>
+<pre><code>rootcheck : disabled no · frequency 43200 · 8 contrôles sur 8
+            scan 01:25:23 → 01:25:46 · 0 alerte
+
+commandes : df -P (présent) · netstat (absent) · last (absent)
+            bloc ajouté chargé : command(60) find /tmp
+            changement provoqué : 0 alerte, 0 archive
+
+agents    : ID 001 · pve-a · IP any · Active
+            enregistrement 10/12/2026 02:26:03</code></pre>
+<hr />
+<p><em>Documentation technique — brique 03, trois thèmes et modules
+complémentaires.</em></p></article>
+    </main>
+    <footer>
+      <div class="wrap">
+        <p>Sant&eacute;lia &middot; documentation technique &middot; 10/12/2026</p>
+      </div>
+    </footer>
+  </body>
+</html>
