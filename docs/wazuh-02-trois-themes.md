@@ -171,16 +171,58 @@ Voici les deux règles écrites pour Santélia :
 
 **Ce que chaque ligne décide.** `<if_sid>` désigne la règle parente : la 100100 n'existe que si la 5710 s'est déclenchée. `<match>` ajoute une condition sur le texte de l'événement. `<if_matched_sid>` et `frequency` font de la 100101 une règle de comptage : elle attend quatre occurrences de la 100100 en `timeframe` secondes. Et `<same_srcip />` exige que les quatre viennent de la même adresse, sans quoi quatre utilisateurs différents déclencheraient une alerte d'attaque.
 
-**Le test sans attaque, avant toute mise en service.** `wazuh-logtest` rejoue une ligne de journal dans le moteur de règles et affiche les trois phases : décodage, prétraitement, correspondance. On l'utilise **avant** de redémarrer le serveur, parce qu'une règle mal formée dans `local_rules.xml` peut empêcher le démarrage, ou pire, rester sans effet sans le signaler.
+**Le test à blanc, avant toute mise en service.** `wazuh-logtest` rejoue une ligne de journal dans le moteur de règles et affiche les trois phases : décodage, prétraitement, correspondance. On l'utilise **avant** de recharger le serveur, parce qu'une règle mal formée dans `local_rules.xml` peut empêcher le démarrage, ou pire, rester sans effet sans le signaler.
 
+La même ligne est envoyée quatre fois, ce qui suffit à déclencher successivement la règle enfant puis la corrélation :
+
+```bash
+docker exec -i single-node-wazuh.manager-1 /var/ossec/bin/wazuh-logtest <<'EOF'
+Dec  7 09:15:00 pve-a sshd[2345]: Invalid user admin from 192.168.56.50 port 50122
+Dec  7 09:15:00 pve-a sshd[2345]: Invalid user admin from 192.168.56.50 port 50122
+Dec  7 09:15:00 pve-a sshd[2345]: Invalid user admin from 192.168.56.50 port 50122
+Dec  7 09:15:00 pve-a sshd[2345]: Invalid user admin from 192.168.56.50 port 50122
+EOF
 ```
-$ sudo /var/ossec/bin/wazuh-logtest
-Dec  7 09:15:00 pve1 sshd[2345]: Invalid user admin from 192.168.56.50 port 50122
+
+Le premier passage montre la règle enfant seule :
+
+```text
+**Phase 2: Completed decoding.
+       name: 'sshd'
+       srcip: '192.168.56.50'
+       srcuser: 'admin'
+
+**Phase 3: Completed filtering (rules).
+       id: '100100'
+       level: '10'
+       description: 'Santelia : tentative SSH sur un compte d'administration inexistant depuis 192.168.56.50'
+       firedtimes: '1'
+**Alert to be generated.
 ```
 
-Attendu : la phase 3 affiche la 100100 au premier essai, puis la 100101 au quatrième collage.
+Le quatrième passage déclenche la corrélation, et le niveau passe de 10 à 12 :
 
-**Le test en réel, ensuite.** Après rechargement du serveur, une série de connexions refusées depuis la station d'audit produit les deux alertes, filtrables sur `rule.id:100100 or rule.id:100101`.
+```text
+**Phase 3: Completed filtering (rules).
+       id: '100101'
+       level: '12'
+       description: 'Santelia : attaque ciblee sur les comptes d'administration depuis 192.168.56.50'
+       firedtimes: '1'
+       frequency: '4'
+       mail: 'True'
+**Alert to be generated.
+```
+
+| Collage | Règle déclenchée | `firedtimes` | Niveau |
+| --- | --- | --- | --- |
+| 1 | 100100 | 1 | 10 |
+| 2 | 100100 | 2 | 10 |
+| 3 | 100100 | 3 | 10 |
+| **4** | **100101** | 1, avec `frequency: '4'` | **12** |
+
+**Ce que cette sortie démontre, en trois points.** La phase 2 montre le décodage : le décodeur a bien extrait l'adresse et le compte avant toute règle. La 100100 ne sort qu'une fois la 5710 reconnue, donc l'héritage par `<if_sid>` fonctionne. Et la 100101 n'apparaît qu'au quatrième passage, avec son compteur : la fenêtre de soixante secondes et `<same_srcip />` font leur travail.
+
+**Le test en réel, ensuite.** Après rechargement du serveur, une série de connexions refusées depuis la station d'audit produit les deux alertes dans le tableau de bord, filtrables sur `rule.id:100100 or rule.id:100101`.
 
 ## 8. MITRE ATT&CK
 
