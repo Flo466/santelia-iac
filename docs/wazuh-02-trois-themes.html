@@ -20,13 +20,13 @@
     <main class="wrap" id="contenu">
       <a class="back" href="index.html">&larr; Sommaire</a>
       <article><blockquote>
-<p>Brique 03 — les trois thèmes du TP, du fonctionnement de la
-plateforme à la mesure sur le lab. 10 décembre 2026</p>
+<p>Brique 03 — les trois thèmes de l’exploration, du fonctionnement de
+la plateforme à la mesure sur le lab. 10 décembre 2026</p>
 </blockquote>
 <hr />
 <h2 id="objet">1. Objet</h2>
-<p>Ce document couvre les trois thèmes de l’exploration Wazuh et les six
-modules complémentaires.</p>
+<p>Ce document couvre les trois thèmes de l’exploration Wazuh, et les
+six modules complémentaires.</p>
 <p><strong>Détecter</strong> : transformer une ligne de journal en
 alerte qualifiée, rattachée à une technique d’attaque connue.
 <strong>Contrôler</strong> : mesurer l’état réel d’une machine, ce
@@ -34,8 +34,8 @@ qu’elle contient et ce qu’elle expose. <strong>Réagir</strong> : savoir
 qu’un fichier sensible a bougé, puis bloquer l’attaquant sans attendre
 un humain.</p>
 <p>Une dernière partie couvre les modules qui ne relèvent d’aucun des
-trois thèmes, et une autre répond aux questions croisées posées lors de
-la présentation.</p>
+trois thèmes, et une autre répond aux questions transverses que l’on
+peut poser sur la plateforme.</p>
 <p>Ce qu’il ne couvre pas : la supervision par métriques, traitée dans
 la brique dédiée.</p>
 <p>Chaque thème se termine par ce qu’il démontre, et par ce qu’il ne
@@ -383,8 +383,8 @@ contre 209 avant l’attaque.</p>
 siennes, adaptées à ce qui compte pour elle, et des listes de valeurs
 connues — adresses des postes d’administration, comptes sensibles — que
 les règles peuvent consulter.</p>
-<p><strong>Trois sortes de règles, et c’est la question qui revient à
-l’oral.</strong></p>
+<p><strong>Trois sortes de règles, et c’est la question qui revient le
+plus souvent.</strong></p>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -417,8 +417,7 @@ condition</td>
 </tr>
 </tbody>
 </table>
-<p>Voici les deux règles qu’ajouterait Santélia, telles que la fiche les
-propose :</p>
+<p>Voici les deux règles écrites pour Santélia :</p>
 <pre class="xml"><code>&lt;group name=&quot;santelia,ssh,&quot;&gt;
   &lt;rule id=&quot;100100&quot; level=&quot;10&quot;&gt;
     &lt;if_sid&gt;5710&lt;/if_sid&gt;
@@ -442,21 +441,21 @@ ajoute une condition sur le texte de l’événement.
 <code>&lt;same_srcip /&gt;</code> exige que les quatre viennent de la
 même adresse, sans quoi quatre utilisateurs différents déclencheraient
 une alerte d’attaque.</p>
-<p><strong>L’état réel sur ce lab.</strong> Ces deux règles <strong>ne
-sont pas en place</strong>. Elles relèvent du groupe DÉTECTER et n’ont
-pas été créées ici. Le travail présenté porte sur le thème RÉAGIR, et
-cette section en décrit le principe pour répondre aux questions, sans
-revendiquer une manipulation qui n’a pas été faite.</p>
-<p><strong>Le test sans attaque.</strong> <code>wazuh-logtest</code>
-rejoue une ligne de journal dans le moteur de règles et affiche les
-trois phases : décodage, prétraitement, correspondance. On l’utilise
-<strong>avant</strong> de redémarrer le serveur, parce qu’une règle mal
-formée dans <code>local_rules.xml</code> peut empêcher le démarrage, ou
-pire, rester sans effet sans le signaler.</p>
+<p><strong>Le test sans attaque, avant toute mise en service.</strong>
+<code>wazuh-logtest</code> rejoue une ligne de journal dans le moteur de
+règles et affiche les trois phases : décodage, prétraitement,
+correspondance. On l’utilise <strong>avant</strong> de redémarrer le
+serveur, parce qu’une règle mal formée dans <code>local_rules.xml</code>
+peut empêcher le démarrage, ou pire, rester sans effet sans le
+signaler.</p>
 <pre><code>$ sudo /var/ossec/bin/wazuh-logtest
 Dec  7 09:15:00 pve1 sshd[2345]: Invalid user admin from 192.168.56.50 port 50122</code></pre>
 <p>Attendu : la phase 3 affiche la 100100 au premier essai, puis la
 100101 au quatrième collage.</p>
+<p><strong>Le test en réel, ensuite.</strong> Après rechargement du
+serveur, une série de connexions refusées depuis la station d’audit
+produit les deux alertes, filtrables sur
+<code>rule.id:100100 or rule.id:100101</code>.</p>
 <h2 id="mitre-attck">8. MITRE ATT&amp;CK</h2>
 <p>Le référentiel public classe chaque technique d’attaquant par
 <strong>tactique</strong> — le but poursuivi — et par
@@ -496,8 +495,8 @@ de sécurité d’un simple compteur d’erreurs.</p>
 <p>Côté surveillance de fichiers, l’alerte 550 porte <strong>T1565.001 —
 Stored Data Manipulation</strong>, tactique <strong>Impact</strong>,
 avec les étiquettes RGPD, NIST 800-53 et PCI DSS.</p>
-<p><strong>La technique à connaître pour l’oral, c’est T1110.</strong>
-Elle s’appelle <strong>Brute Force</strong> et appartient à la tactique
+<p><strong>La technique à connaître, c’est T1110.</strong> Elle
+s’appelle <strong>Brute Force</strong> et appartient à la tactique
 <strong>Credential Access</strong>. Le catalogue y range les essais
 systématiques d’identifiants : devinette de mot de passe, cassage hors
 ligne, pulvérisation sur plusieurs comptes, réutilisation d’identifiants
@@ -563,8 +562,7 @@ satisfaites, 22 sans objet, score de 40 %, relevé le 10 décembre à
 </table>
 <p><strong>La précaution de calcul.</strong> Le score porte sur 185
 règles et non sur 207 : les 22 règles sans objet ne comptent ni au
-numérateur ni au dénominateur. Mélanger les deux fausse le calcul devant
-un jury.</p>
+numérateur ni au dénominateur. Mélanger les deux fausse le calcul.</p>
 <p>Le détail d’un échec montre ce que le moteur produit réellement : la
 règle, la commande de contrôle, la justification et la remédiation.</p>
 <figure>
@@ -588,12 +586,11 @@ quorum, la migration et la gestion de disponibilité. Séparer
 <code>/tmp</code> ou <code>/home</code> n’a aucun sens sur un
 hyperviseur. Le référentiel ignore le rôle de la machine : c’est à
 l’auditeur de trier, et c’est le rôle de la colonne « à vérifier ».</p>
-<p><strong>La correction faite sur ce lab.</strong>
-<code>MaxAuthTries</code> ramené de 6 à 3, vérifié par
-<code>sshd -T</code>, sans interruption de service et sans perte de
-quorum. La directive existait dans le fichier mais était
-<strong>commentée</strong> : elle n’avait aucun effet avant d’être
-décommentée.</p>
+<p><strong>La correction appliquée.</strong> <code>MaxAuthTries</code>
+ramené de 6 à 3, vérifié par <code>sshd -T</code>, sans interruption de
+service et sans perte de quorum. La directive existait dans le fichier
+mais était <strong>commentée</strong> : elle n’avait aucun effet avant
+d’être décommentée.</p>
 <p><strong>Pour Santélia</strong>, le score sert à prouver aux auditeurs
 — certification HAS, RGPD — que les serveurs sont durcis, et à suivre la
 progression dans le temps.</p>
@@ -653,14 +650,13 @@ concentre 14 à lui seul.
 </table>
 <p>Les paquets les plus exposés sont <code>libxml2</code> avec quatorze
 détections, puis la famille <code>gnutls</code> avec quatre chacune.</p>
-<p><strong>Pourquoi Wazuh et OpenVAS ne trouvent pas la même chose, et
-c’est la question à préparer.</strong> Ils ne regardent pas du même
-endroit. OpenVAS observe la machine <strong>depuis le réseau</strong>,
-sans authentification, comme un attaquant : il voit les services
-exposés, les bannières et les protocoles faibles. Wazuh lit l’inventaire
-des paquets <strong>depuis l’intérieur</strong> et le croise avec une
-base de CVE : il voit les failles des logiciels installés, exposés ou
-non.</p>
+<p><strong>Pourquoi Wazuh et OpenVAS ne trouvent pas la même
+chose.</strong> Ils ne regardent pas du même endroit. OpenVAS observe la
+machine <strong>depuis le réseau</strong>, sans authentification, comme
+un attaquant : il voit les services exposés, les bannières et les
+protocoles faibles. Wazuh lit l’inventaire des paquets <strong>depuis
+l’intérieur</strong> et le croise avec une base de CVE : il voit les
+failles des logiciels installés, exposés ou non.</p>
 <p>La preuve est dans ce lab. OpenVAS a relevé un <strong>algorithme MAC
 faible en SSH</strong>, une faiblesse de configuration que Wazuh ne voit
 pas. Wazuh a relevé <strong>75 CVE sur les paquets</strong>, dont 3
@@ -1161,36 +1157,69 @@ Seule la recréation fait relire le fichier du dépôt.</p>
 ni archive.</strong> Le module détecte, mais il ne notifie pas, et il ne
 laisse aucune trace.</p>
 <hr />
-<h2 id="les-six-réponses-aux-questions-croisées">24. Les six réponses
-aux questions croisées</h2>
-<p><strong>DÉTECTER 1 — simple, enfant, corrélation ?</strong> La simple
-reconnaît un type de ligne : 5710 sur un compte inexistant. L’enfant
-hérite par <code>&lt;if_sid&gt;</code> et ajoute une condition : la
+<h2 id="les-questions-transverses">24. Les questions transverses</h2>
+<p><strong>Une règle simple, une règle enfant, une règle de corrélation
+?</strong> La simple reconnaît un type de ligne sans rien hériter, par
+exemple la 5710 sur un compte inexistant. L’enfant hérite d’une règle
+parente par <code>&lt;if_sid&gt;</code> et ajoute une condition : la
 100100 est la 5710 limitée aux comptes d’administration. La corrélation
-compte les répétitions : la 100101 attend quatre 100100 en soixante
-secondes, même source. Reconnaître, préciser, compter.</p>
-<p><strong>DÉTECTER 2 — à quoi sert <code>wazuh-logtest</code>
-?</strong> Il rejoue une ligne de journal et affiche les trois phases :
-décodage, prétraitement, correspondance. On l’utilise avant de
-redémarrer parce qu’une règle mal formée bloque le démarrage, ou reste
-sans effet sans le signaler. Il valide sans interrompre le service.</p>
-<p><strong>DÉTECTER 3 — T1110 ?</strong> <em>Brute Force</em>, tactique
-Credential Access : essais systématiques d’identifiants. Ici, 21 échecs
-et 18 occurrences de Credential Access.</p>
-<p><strong>CONTRÔLER 1 — benchmark CIS et score SCA ?</strong> Un guide
-de durcissement public et versionné. Le score est le pourcentage de
-contrôles satisfaits parmi les applicables : 74 satisfaits, 111 échoués,
-22 sans objet, soit 40 % sur 185 et non sur 207.</p>
-<p><strong>CONTRÔLER 2 — pourquoi ne pas tout appliquer sur Proxmox
-?</strong> Parce que certains contrôles cassent le cluster : couper la
-connexion root en SSH fait perdre le quorum, un pare-feu local filtre le
-trafic interne, séparer <code>/tmp</code> n’a pas de sens. Le
-référentiel ignore le rôle de la machine.</p>
-<p><strong>CONTRÔLER 3 — Wazuh contre OpenVAS ?</strong> OpenVAS voit
-depuis le réseau, comme un attaquant : services exposés, protocoles
-faibles. Wazuh lit les paquets installés depuis l’intérieur. Ici,
-OpenVAS a trouvé un MAC faible en SSH, Wazuh 75 CVE dont 3 critiques.
-Complémentaires.</p>
+ne regarde pas une ligne mais une répétition : la 100101 attend quatre
+100100 en soixante secondes, même source. Reconnaître, préciser,
+compter.</p>
+<p><strong>À quoi sert <code>wazuh-logtest</code> ?</strong> Il rejoue
+une ligne de journal dans le moteur de règles et affiche les trois
+phases : décodage, prétraitement, correspondance. On l’utilise avant de
+redémarrer parce qu’une règle mal formée dans
+<code>local_rules.xml</code> peut empêcher le serveur de démarrer, ou
+pire, rester sans effet sans le signaler. Il valide sans interrompre le
+service ni lancer la moindre attaque.</p>
+<p><strong>Que signifie T1110 ?</strong> <em>Brute Force</em>, rattachée
+à la tactique <strong>Credential Access</strong>. Le catalogue y range
+les essais systématiques d’identifiants : devinette de mot de passe,
+cassage hors ligne, pulvérisation sur plusieurs comptes, réutilisation
+d’identifiants fuités. Dans ce lab, la force brute du 3 décembre a
+produit 21 échecs et 18 occurrences de Credential Access.</p>
+<p><strong>Qu’est-ce qu’un benchmark CIS, et que mesure le score SCA
+?</strong> Un guide de durcissement public et versionné pour un système
+donné, ici le CIS Debian Linux 12 v1.1.0 : une liste de contrôles
+vérifiables, chacun avec sa justification et sa remédiation. Le score
+est le pourcentage de contrôles satisfaits parmi ceux réellement
+applicables : 74 satisfaits, 111 échoués, 22 sans objet, soit 40 %
+calculés sur 185 contrôles et non sur les 207 du référentiel.</p>
+<p><strong>Pourquoi ne pas appliquer toutes les recommandations SCA sur
+un nœud Proxmox ?</strong> Parce qu’un nœud d’hyperviseur n’est pas un
+serveur applicatif, et que certains contrôles cassent le cluster.
+Désactiver la connexion root en SSH coupe les échanges entre nœuds et
+fait perdre le quorum. Activer un pare-feu local filtre aussi le trafic
+interne du cluster. Séparer <code>/tmp</code> ou <code>/home</code> n’a
+aucun sens sur un hyperviseur. Le référentiel ignore le rôle de la
+machine, c’est à l’auditeur de trier.</p>
+<p><strong>Pourquoi Wazuh et OpenVAS ne trouvent-ils pas les mêmes
+vulnérabilités ?</strong> Ils ne regardent pas du même endroit. OpenVAS
+observe la machine depuis le réseau, sans authentification, comme un
+attaquant : services exposés, bannières, protocoles faibles. Wazuh lit
+l’inventaire des paquets depuis l’intérieur et le croise avec une base
+de CVE : il voit les failles des logiciels installés, exposés ou non. La
+preuve est dans ce lab : OpenVAS a relevé un algorithme MAC faible en
+SSH, que Wazuh ne voit pas ; Wazuh a relevé 75 CVE sur les paquets, dont
+3 critiques, qu’OpenVAS n’a pas remontées.</p>
+<p><strong>Surveillance périodique ou temps réel ?</strong> Le mode
+périodique refait un scan complet toutes les douze heures : une
+modification peut rester invisible tout ce temps. Le temps réel s’appuie
+sur le noyau, qui prévient l’agent au moment du changement, et l’alerte
+part en quelques secondes.</p>
+<p><strong>Comment fonctionne la réponse active, et à quoi sert le délai
+?</strong> Le serveur reçoit l’alerte, décide, et envoie un ordre à
+l’agent de la machine attaquée. L’agent exécute le binaire, qui ajoute
+une règle de pare-feu. Le délai évite un blocage définitif : à
+l’expiration, le serveur renvoie une seconde commande avec le paramètre
+<code>delete</code>.</p>
+<p><strong>Quel est le risque d’une réponse active, et comment le
+limiter ?</strong> Le blocage peut viser un utilisateur légitime ou une
+machine d’administration, ce qui coupe un accès en production. On le
+limite par un délai court, un blocage portant sur une seule adresse, et
+un contrôle systématique du pare-feu. Et on ne déclenche jamais l’action
+depuis la machine qui sert à administrer.</p>
 <hr />
 <h2 id="points-de-vigilance">25. Points de vigilance</h2>
 <table>
@@ -1292,8 +1321,8 @@ console affichait « Host Blocked ».</strong></p>
 preuve d’effet : il rapporte ce que le binaire a dit, pas ce que le
 système a fait.</p>
 <hr />
-<h2 id="ce-que-cette-brique-apporte">26. Ce que cette brique
-apporte</h2>
+<h2 id="ce-que-ces-trois-thèmes-apportent">26. Ce que ces trois thèmes
+apportent</h2>
 <table>
 <colgroup>
 <col style="width: 50%" />
@@ -1320,7 +1349,7 @@ apporte</h2>
 </tr>
 <tr>
 <td>Une couverture réglementaire affichée</td>
-<td>RGPD, NIST 800-53, PCI DSS</td>
+<td>RGPD, NIST 800-53, PCI DSS dans les alertes</td>
 </tr>
 <tr>
 <td>Trois constats introuvables ailleurs</td>

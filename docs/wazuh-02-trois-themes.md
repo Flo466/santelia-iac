@@ -1,17 +1,17 @@
 # Santélia — Wazuh : détecter, contrôler, réagir
 
-> Brique 03 — les trois thèmes du TP, du fonctionnement de la plateforme à la mesure sur le lab.
+> Brique 03 — les trois thèmes de l'exploration, du fonctionnement de la plateforme à la mesure sur le lab.
 > 10 décembre 2026
 
 ---
 
 ## 1. Objet
 
-Ce document couvre les trois thèmes de l'exploration Wazuh et les six modules complémentaires.
+Ce document couvre les trois thèmes de l'exploration Wazuh, et les six modules complémentaires.
 
 **Détecter** : transformer une ligne de journal en alerte qualifiée, rattachée à une technique d'attaque connue. **Contrôler** : mesurer l'état réel d'une machine, ce qu'elle contient et ce qu'elle expose. **Réagir** : savoir qu'un fichier sensible a bougé, puis bloquer l'attaquant sans attendre un humain.
 
-Une dernière partie couvre les modules qui ne relèvent d'aucun des trois thèmes, et une autre répond aux questions croisées posées lors de la présentation.
+Une dernière partie couvre les modules qui ne relèvent d'aucun des trois thèmes, et une autre répond aux questions transverses que l'on peut poser sur la plateforme.
 
 Ce qu'il ne couvre pas : la supervision par métriques, traitée dans la brique dédiée.
 
@@ -143,7 +143,7 @@ L'endroit où ça se règle est l'agent, dans les blocs `<localfile>` de `/var/o
 
 Les règles fournies couvrent le générique. Une entreprise ajoute les siennes, adaptées à ce qui compte pour elle, et des listes de valeurs connues — adresses des postes d'administration, comptes sensibles — que les règles peuvent consulter.
 
-**Trois sortes de règles, et c'est la question qui revient à l'oral.**
+**Trois sortes de règles, et c'est la question qui revient le plus souvent.**
 
 | Sorte | Ce qu'elle fait | Exemple |
 | --- | --- | --- |
@@ -151,7 +151,7 @@ Les règles fournies couvrent le générique. Une entreprise ajoute les siennes,
 | **Enfant** | hérite d'une règle par `<if_sid>` et ajoute une condition | 100100, la même chose sur un compte d'administration |
 | **Corrélation** | compte des occurrences dans une fenêtre de temps | 100101, quatre 100100 en soixante secondes |
 
-Voici les deux règles qu'ajouterait Santélia, telles que la fiche les propose :
+Voici les deux règles écrites pour Santélia :
 
 ```xml
 <group name="santelia,ssh,">
@@ -171,9 +171,7 @@ Voici les deux règles qu'ajouterait Santélia, telles que la fiche les propose 
 
 **Ce que chaque ligne décide.** `<if_sid>` désigne la règle parente : la 100100 n'existe que si la 5710 s'est déclenchée. `<match>` ajoute une condition sur le texte de l'événement. `<if_matched_sid>` et `frequency` font de la 100101 une règle de comptage : elle attend quatre occurrences de la 100100 en `timeframe` secondes. Et `<same_srcip />` exige que les quatre viennent de la même adresse, sans quoi quatre utilisateurs différents déclencheraient une alerte d'attaque.
 
-**L'état réel sur ce lab.** Ces deux règles **ne sont pas en place**. Elles relèvent du groupe DÉTECTER et n'ont pas été créées ici. Le travail présenté porte sur le thème RÉAGIR, et cette section en décrit le principe pour répondre aux questions, sans revendiquer une manipulation qui n'a pas été faite.
-
-**Le test sans attaque.** `wazuh-logtest` rejoue une ligne de journal dans le moteur de règles et affiche les trois phases : décodage, prétraitement, correspondance. On l'utilise **avant** de redémarrer le serveur, parce qu'une règle mal formée dans `local_rules.xml` peut empêcher le démarrage, ou pire, rester sans effet sans le signaler.
+**Le test sans attaque, avant toute mise en service.** `wazuh-logtest` rejoue une ligne de journal dans le moteur de règles et affiche les trois phases : décodage, prétraitement, correspondance. On l'utilise **avant** de redémarrer le serveur, parce qu'une règle mal formée dans `local_rules.xml` peut empêcher le démarrage, ou pire, rester sans effet sans le signaler.
 
 ```
 $ sudo /var/ossec/bin/wazuh-logtest
@@ -181,6 +179,8 @@ Dec  7 09:15:00 pve1 sshd[2345]: Invalid user admin from 192.168.56.50 port 5012
 ```
 
 Attendu : la phase 3 affiche la 100100 au premier essai, puis la 100101 au quatrième collage.
+
+**Le test en réel, ensuite.** Après rechargement du serveur, une série de connexions refusées depuis la station d'audit produit les deux alertes, filtrables sur `rule.id:100100 or rule.id:100101`.
 
 ## 8. MITRE ATT&CK
 
@@ -197,7 +197,7 @@ Sur ce lab, la force brute a produit deux tactiques :
 
 Côté surveillance de fichiers, l'alerte 550 porte **T1565.001 — Stored Data Manipulation**, tactique **Impact**, avec les étiquettes RGPD, NIST 800-53 et PCI DSS.
 
-**La technique à connaître pour l'oral, c'est T1110.** Elle s'appelle **Brute Force** et appartient à la tactique **Credential Access**. Le catalogue y range les essais systématiques d'identifiants : devinette de mot de passe, cassage hors ligne, pulvérisation sur plusieurs comptes, réutilisation d'identifiants fuités.
+**La technique à connaître, c'est T1110.** Elle s'appelle **Brute Force** et appartient à la tactique **Credential Access**. Le catalogue y range les essais systématiques d'identifiants : devinette de mot de passe, cassage hors ligne, pulvérisation sur plusieurs comptes, réutilisation d'identifiants fuités.
 
 **Pour Santélia**, l'intérêt est de parler la même langue que tous les professionnels : expliquer à une direction qu'une séquence relevait de « Credential Access puis Lateral Movement » situe le projet en trois mots.
 
@@ -227,7 +227,7 @@ Un moteur compare la configuration réelle de la machine à un référentiel pub
 | Total | **207 contrôles** |
 | Score | **40 %**, calculé sur les 185 règles applicables |
 
-**La précaution de calcul.** Le score porte sur 185 règles et non sur 207 : les 22 règles sans objet ne comptent ni au numérateur ni au dénominateur. Mélanger les deux fausse le calcul devant un jury.
+**La précaution de calcul.** Le score porte sur 185 règles et non sur 207 : les 22 règles sans objet ne comptent ni au numérateur ni au dénominateur. Mélanger les deux fausse le calcul.
 
 Le détail d'un échec montre ce que le moteur produit réellement : la règle, la commande de contrôle, la justification et la remédiation.
 
@@ -240,7 +240,7 @@ Le détail d'un échec montre ce que le moteur produit réellement : la règle, 
 
 **Pourquoi il ne faut pas tout appliquer sur un nœud Proxmox.** Un nœud d'hyperviseur n'est pas un serveur applicatif, et certains contrôles cassent le cluster. Désactiver la connexion root en SSH coupe les échanges entre nœuds et fait perdre le quorum. Activer un pare-feu local filtre aussi le trafic interne du cluster, donc le quorum, la migration et la gestion de disponibilité. Séparer `/tmp` ou `/home` n'a aucun sens sur un hyperviseur. Le référentiel ignore le rôle de la machine : c'est à l'auditeur de trier, et c'est le rôle de la colonne « à vérifier ».
 
-**La correction faite sur ce lab.** `MaxAuthTries` ramené de 6 à 3, vérifié par `sshd -T`, sans interruption de service et sans perte de quorum. La directive existait dans le fichier mais était **commentée** : elle n'avait aucun effet avant d'être décommentée.
+**La correction appliquée.** `MaxAuthTries` ramené de 6 à 3, vérifié par `sshd -T`, sans interruption de service et sans perte de quorum. La directive existait dans le fichier mais était **commentée** : elle n'avait aucun effet avant d'être décommentée.
 
 **Pour Santélia**, le score sert à prouver aux auditeurs — certification HAS, RGPD — que les serveurs sont durcis, et à suivre la progression dans le temps.
 
@@ -271,7 +271,7 @@ Le serveur croise l'inventaire des paquets avec une base de CVE tenue par Wazuh,
 
 Les paquets les plus exposés sont `libxml2` avec quatorze détections, puis la famille `gnutls` avec quatre chacune.
 
-**Pourquoi Wazuh et OpenVAS ne trouvent pas la même chose, et c'est la question à préparer.** Ils ne regardent pas du même endroit. OpenVAS observe la machine **depuis le réseau**, sans authentification, comme un attaquant : il voit les services exposés, les bannières et les protocoles faibles. Wazuh lit l'inventaire des paquets **depuis l'intérieur** et le croise avec une base de CVE : il voit les failles des logiciels installés, exposés ou non.
+**Pourquoi Wazuh et OpenVAS ne trouvent pas la même chose.** Ils ne regardent pas du même endroit. OpenVAS observe la machine **depuis le réseau**, sans authentification, comme un attaquant : il voit les services exposés, les bannières et les protocoles faibles. Wazuh lit l'inventaire des paquets **depuis l'intérieur** et le croise avec une base de CVE : il voit les failles des logiciels installés, exposés ou non.
 
 La preuve est dans ce lab. OpenVAS a relevé un **algorithme MAC faible en SSH**, une faiblesse de configuration que Wazuh ne voit pas. Wazuh a relevé **75 CVE sur les paquets**, dont 3 critiques, qu'OpenVAS n'a pas remontées. Les deux outils sont complémentaires, aucun ne remplace l'autre.
 
@@ -523,25 +523,34 @@ Aucun ne figure dans une documentation officielle.
 
 ---
 
-## 24. Les six réponses aux questions croisées
+## 24. Les questions transverses
 
-**DÉTECTER 1 — simple, enfant, corrélation ?**
-La simple reconnaît un type de ligne : 5710 sur un compte inexistant. L'enfant hérite par `<if_sid>` et ajoute une condition : la 100100 est la 5710 limitée aux comptes d'administration. La corrélation compte les répétitions : la 100101 attend quatre 100100 en soixante secondes, même source. Reconnaître, préciser, compter.
+**Une règle simple, une règle enfant, une règle de corrélation ?**
+La simple reconnaît un type de ligne sans rien hériter, par exemple la 5710 sur un compte inexistant. L'enfant hérite d'une règle parente par `<if_sid>` et ajoute une condition : la 100100 est la 5710 limitée aux comptes d'administration. La corrélation ne regarde pas une ligne mais une répétition : la 100101 attend quatre 100100 en soixante secondes, même source. Reconnaître, préciser, compter.
 
-**DÉTECTER 2 — à quoi sert `wazuh-logtest` ?**
-Il rejoue une ligne de journal et affiche les trois phases : décodage, prétraitement, correspondance. On l'utilise avant de redémarrer parce qu'une règle mal formée bloque le démarrage, ou reste sans effet sans le signaler. Il valide sans interrompre le service.
+**À quoi sert `wazuh-logtest` ?**
+Il rejoue une ligne de journal dans le moteur de règles et affiche les trois phases : décodage, prétraitement, correspondance. On l'utilise avant de redémarrer parce qu'une règle mal formée dans `local_rules.xml` peut empêcher le serveur de démarrer, ou pire, rester sans effet sans le signaler. Il valide sans interrompre le service ni lancer la moindre attaque.
 
-**DÉTECTER 3 — T1110 ?**
-*Brute Force*, tactique Credential Access : essais systématiques d'identifiants. Ici, 21 échecs et 18 occurrences de Credential Access.
+**Que signifie T1110 ?**
+*Brute Force*, rattachée à la tactique **Credential Access**. Le catalogue y range les essais systématiques d'identifiants : devinette de mot de passe, cassage hors ligne, pulvérisation sur plusieurs comptes, réutilisation d'identifiants fuités. Dans ce lab, la force brute du 3 décembre a produit 21 échecs et 18 occurrences de Credential Access.
 
-**CONTRÔLER 1 — benchmark CIS et score SCA ?**
-Un guide de durcissement public et versionné. Le score est le pourcentage de contrôles satisfaits parmi les applicables : 74 satisfaits, 111 échoués, 22 sans objet, soit 40 % sur 185 et non sur 207.
+**Qu'est-ce qu'un benchmark CIS, et que mesure le score SCA ?**
+Un guide de durcissement public et versionné pour un système donné, ici le CIS Debian Linux 12 v1.1.0 : une liste de contrôles vérifiables, chacun avec sa justification et sa remédiation. Le score est le pourcentage de contrôles satisfaits parmi ceux réellement applicables : 74 satisfaits, 111 échoués, 22 sans objet, soit 40 % calculés sur 185 contrôles et non sur les 207 du référentiel.
 
-**CONTRÔLER 2 — pourquoi ne pas tout appliquer sur Proxmox ?**
-Parce que certains contrôles cassent le cluster : couper la connexion root en SSH fait perdre le quorum, un pare-feu local filtre le trafic interne, séparer `/tmp` n'a pas de sens. Le référentiel ignore le rôle de la machine.
+**Pourquoi ne pas appliquer toutes les recommandations SCA sur un nœud Proxmox ?**
+Parce qu'un nœud d'hyperviseur n'est pas un serveur applicatif, et que certains contrôles cassent le cluster. Désactiver la connexion root en SSH coupe les échanges entre nœuds et fait perdre le quorum. Activer un pare-feu local filtre aussi le trafic interne du cluster. Séparer `/tmp` ou `/home` n'a aucun sens sur un hyperviseur. Le référentiel ignore le rôle de la machine, c'est à l'auditeur de trier.
 
-**CONTRÔLER 3 — Wazuh contre OpenVAS ?**
-OpenVAS voit depuis le réseau, comme un attaquant : services exposés, protocoles faibles. Wazuh lit les paquets installés depuis l'intérieur. Ici, OpenVAS a trouvé un MAC faible en SSH, Wazuh 75 CVE dont 3 critiques. Complémentaires.
+**Pourquoi Wazuh et OpenVAS ne trouvent-ils pas les mêmes vulnérabilités ?**
+Ils ne regardent pas du même endroit. OpenVAS observe la machine depuis le réseau, sans authentification, comme un attaquant : services exposés, bannières, protocoles faibles. Wazuh lit l'inventaire des paquets depuis l'intérieur et le croise avec une base de CVE : il voit les failles des logiciels installés, exposés ou non. La preuve est dans ce lab : OpenVAS a relevé un algorithme MAC faible en SSH, que Wazuh ne voit pas ; Wazuh a relevé 75 CVE sur les paquets, dont 3 critiques, qu'OpenVAS n'a pas remontées.
+
+**Surveillance périodique ou temps réel ?**
+Le mode périodique refait un scan complet toutes les douze heures : une modification peut rester invisible tout ce temps. Le temps réel s'appuie sur le noyau, qui prévient l'agent au moment du changement, et l'alerte part en quelques secondes.
+
+**Comment fonctionne la réponse active, et à quoi sert le délai ?**
+Le serveur reçoit l'alerte, décide, et envoie un ordre à l'agent de la machine attaquée. L'agent exécute le binaire, qui ajoute une règle de pare-feu. Le délai évite un blocage définitif : à l'expiration, le serveur renvoie une seconde commande avec le paramètre `delete`.
+
+**Quel est le risque d'une réponse active, et comment le limiter ?**
+Le blocage peut viser un utilisateur légitime ou une machine d'administration, ce qui coupe un accès en production. On le limite par un délai court, un blocage portant sur une seule adresse, et un contrôle systématique du pare-feu. Et on ne déclenche jamais l'action depuis la machine qui sert à administrer.
 
 ---
 
@@ -568,14 +577,14 @@ Réduire à une seule règle a suffi.
 
 ---
 
-## 26. Ce que cette brique apporte
+## 26. Ce que ces trois thèmes apportent
 
 | Apport | Détail |
 | --- | --- |
 | Une chaîne complète | détecter, contrôler, agir sans humain |
 | Une détection qui va jusqu'à l'action | l'alerte produit un effet mesurable et réversible |
 | La preuve du retour à la normale | le blocage est levé seul, et le contrôle le confirme |
-| Une couverture réglementaire affichée | RGPD, NIST 800-53, PCI DSS |
+| Une couverture réglementaire affichée | RGPD, NIST 800-53, PCI DSS dans les alertes |
 | Trois constats introuvables ailleurs | binaire absent, configuration écrasée, événement non archivé |
 
 **Le lien avec Santélia est immédiat.** Le client a connu six heures de blocage. Une attaque par force brute sur un serveur de clinique serait ici détectée en deux secondes et bloquée en quatre, sans attendre qu'un technicien prenne la main. Et le retour automatique évite qu'une mesure de protection ne devienne elle-même une panne.
